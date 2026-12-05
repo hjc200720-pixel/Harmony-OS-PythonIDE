@@ -199,6 +199,8 @@ export struct CodeEditor {
   @State private cursorLine: number = 1;
   @State private cursorColumn: number = 1;
   @State private contentWidth: number = 600;
+  /** 编辑器可视宽度（vp，由根 Scroll 的 onAreaChange 记录）*/
+  @State private viewportW: number = 0;
   @State private gutterWidth: number = 56;
   @State private lineCount: number = 1;
 
@@ -901,6 +903,16 @@ export struct CodeEditor {
     this.replaceRange(offset - length, offset, item.text);
   }
 
+  /**
+   * 文本层宽度 = max(内容宽度, 可视宽度 - 行号槽)。
+   * 只用内容宽度时，最大化窗口后当前行高亮/输入层只铺到最长行，右侧大片空白点不到光标；
+   * PyCharm 的编辑区高亮与输入区铺满整个视口。
+   */
+  private layerWidth(): number {
+    const avail: number = this.viewportW - this.gutterWidth;
+    return Math.max(this.contentWidth, avail > 0 ? avail : 0);
+  }
+
   /** 弹层纵向位置：光标所在行的下一行 */
   private completionTop(): number {
     return Math.max(0, (this.cursorLine - 1) * this.lineHeight() + this.lineHeight());
@@ -1177,13 +1189,13 @@ export struct CodeEditor {
                         .margin({ left: level === 0 ? 0 : this.tabSize * this.charWidth() - 1 })
                     }, (level: number) => `guide${index}_${level}`)
                   }
-                  .width(this.contentWidth)
+                  .width(this.layerWidth())
                   .height(this.hiddenLines.indexOf(index + 1) >= 0 ? 0 : this.lineHeight())
                   .visibility(this.hiddenLines.indexOf(index + 1) >= 0 ? Visibility.None : Visibility.Visible)
                   .alignItems(VerticalAlign.Top)
                 }, (line: LineRender, index: number) => `gl${index}_${line.indent}`)
               }
-              .width(this.contentWidth)
+              .width(this.layerWidth())
               .alignItems(HorizontalAlign.Start)
             }
 
@@ -1201,7 +1213,7 @@ export struct CodeEditor {
                 }
                 .maxLines(1)
                 .textOverflow({ overflow: TextOverflow.Clip })
-                .width(this.contentWidth)
+                .width(this.layerWidth())
                 .height(this.hiddenLines.indexOf(index + 1) >= 0 ? 0 : this.lineHeight())
                 .visibility(this.hiddenLines.indexOf(index + 1) >= 0 ? Visibility.None : Visibility.Visible)
                 .lineHeight(this.lineHeight())
@@ -1216,14 +1228,14 @@ export struct CodeEditor {
                 + `_${this.highlightCurrentLine && this.cursorLine === index + 1 ? 1 : 0}`
                 + `_${line.text}`)
             }
-            .width(this.contentWidth)
+            .width(this.layerWidth())
             .alignItems(HorizontalAlign.Start)
 
             TextArea({ text: this.text, controller: this.areaController })
               // 只读镜像：禁用输入层（文本由下方高亮层渲染，禁用不影响观感），并隐藏光标
               .enabled(!this.readOnly)
               .caretColor(this.readOnly ? Color.Transparent : this.theme.caret)
-              .width(this.contentWidth)
+              .width(this.layerWidth())
               .height(Math.max(this.lineHeight(), this.lineCount * this.lineHeight()))
               .fontSize(this.fontSize)
               .fontFamily(PyFont.mono)
@@ -1354,7 +1366,7 @@ export struct CodeEditor {
               .offset({ x: this.completionLeft(), y: this.completionTop() })
             }
           }
-          .width(this.contentWidth)
+          .width(this.layerWidth())
         }
         .alignItems(VerticalAlign.Top)
       }
@@ -1365,6 +1377,13 @@ export struct CodeEditor {
     .scrollable(ScrollDirection.Vertical)
     .scrollBar(BarState.Auto)
     .align(Alignment.TopStart)
+    // 记录可视宽度：文本层据此铺满编辑区（最大化窗口后不留下点不到的空白）
+    .onAreaChange((_oldArea: Area, newArea: Area) => {
+      const w: number = Number.parseFloat(String(newArea.width));
+      if (!Number.isNaN(w) && w !== this.viewportW) {
+        this.viewportW = w;
+      }
+    })
     .width('100%')
     .height('100%')
     .backgroundColor(this.theme.editorBg)

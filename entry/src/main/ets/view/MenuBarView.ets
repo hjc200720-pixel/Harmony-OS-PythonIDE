@@ -44,7 +44,8 @@ import { IconPython, IconChevronDown } from './IdeIcons';
 /** 菜单栏整体高度（PyCharm New UI 菜单栏约 30vp） */
 // 头部（菜单+工具栏合并为一行）：与 ToolBarView 的 TOOLBAR_HEIGHT 保持一致，
 // 否则右竖条顶部会露出缝隙
-const MENU_BAR_HEIGHT: number = 38;
+// PyCharm 2026.3 实机实测：顶栏高 43dp（与 ToolBarView.TOOLBAR_HEIGHT 一致）
+const MENU_BAR_HEIGHT: number = 43;
 /** 单个菜单按钮的水平内边距 */
 const MENU_BTN_PADDING_H: number = 10;
 /** 下拉弹层最小宽度 */
@@ -553,6 +554,13 @@ export struct MenuBarView {
   @Prop hamburger: boolean = false;
   /** ☰ 点击：由 Index 切换展开/收回（PyCharm ExpandableMenu.switchState） */
   onHamburgerToggle: () => void = () => {};
+  /**
+   * 菜单标题区可用宽度（vp）。Index 按窗口宽度与左右部件估算后传入；
+   * PyCharm 的 ExpandedMenuBar 在放不下时把尾部菜单收进「»」溢出，这里用同一行为。
+   */
+  @Prop menuBudget: number = 100000;
+  /** 放不下时把「被隐藏的菜单标题 + 溢出按钮 x」交给页面级弹层（弹层必须在页面级，否则点不到）*/
+  onOverflow: (anchorX: number, titles: string[]) => void = () => {};
 
   /** 工程部件方块里的首字 */
   private projectInitial(): string {
@@ -653,6 +661,43 @@ export struct MenuBarView {
       width += title.charCodeAt(i) > 127 ? 13 : 7;
     }
     return width;
+  }
+
+  /** 一个菜单按钮的总宽度估算（文字 + 左右内边距） */
+  private menuButtonWidth(title: string): number {
+    return this.estimateLabelWidth(title) + MENU_BTN_PADDING_H * 2;
+  }
+
+  /** 预算内能完整显示的顶级菜单数（0..menus.length） */
+  private visibleMenuCount(): number {
+    let used: number = 0;
+    for (let i: number = 0; i < this.menus.length; i++) {
+      const w: number = this.menuButtonWidth(this.menus[i].title);
+      if (used + w > this.menuBudget) {
+        return i;
+      }
+      used += w;
+    }
+    return this.menus.length;
+  }
+
+  /** 「»」溢出按钮的 x（估算：产品标识之后，已显示菜单宽度之和）*/
+  private overflowAnchorX(): number {
+    let x: number = 130;
+    const count: number = this.visibleMenuCount();
+    for (let i: number = 0; i < count; i++) {
+      x += this.menuButtonWidth(this.menus[i].title);
+    }
+    return x - MENU_BTN_PADDING_H;
+  }
+
+  /** 被收进溢出弹层的菜单标题（保持原顺序）*/
+  private hiddenTitles(): string[] {
+    const out: string[] = [];
+    for (let i: number = this.visibleMenuCount(); i < this.menus.length; i++) {
+      out.push(this.menus[i].title);
+    }
+    return out;
   }
 
   /** 弹层水平位置：应用标识宽度之后，逐个菜单累加估算宽度 */
@@ -759,7 +804,7 @@ export struct MenuBarView {
 
         // 中间菜单（PyCharm 的助记符字母带下划线：(F)(E)(V)…）
         if (this.showTitles) {
-          ForEach(this.menus, (group: PyMenuGroup, index: number) => {
+          ForEach(this.menus.slice(0, this.visibleMenuCount()), (group: PyMenuGroup, index: number) => {
           Text() {
             Span(this.menuLabelOf(group.title))
               .fontSize(12)
@@ -794,6 +839,18 @@ export struct MenuBarView {
             this.toggle(group.title);
           })
           }, (group: PyMenuGroup, index: number) => `${index}-${group.title}`)
+          // PyCharm ExpandedMenuBar：放不下的尾部菜单收进「»」溢出弹层
+          if (this.visibleMenuCount() < this.menus.length) {
+            Text('»')
+              .fontSize(12)
+              .fontFamily(PyFont.ui)
+              .fontColor(this.theme.textSecondary)
+              .height(MENU_BAR_HEIGHT)
+              .padding(MENU_BTN_PAD)
+              .onClick(() => {
+                this.onOverflow(this.overflowAnchorX(), this.hiddenTitles());
+              })
+          }
         }
 
         // PyCharm New UI 的工程部件：绿色圆角方块（工程名首字）+ 工程名 + 折叠箭头
@@ -821,6 +878,8 @@ export struct MenuBarView {
         .padding({ left: 6, right: 6 })
         .margin({ left: 12 })
         .borderRadius(4)
+        // 工程名过长时不把顶栏撑爆（PyCharm 的工程部件也会截断）
+        .constraintSize({ maxWidth: 200 })
         .onClick(() => {
           this.pick('file.openProject');
         })
@@ -845,6 +904,7 @@ export struct MenuBarView {
         .padding({ left: 8, right: 8 })
         .margin({ left: 18 })
         .borderRadius(4)
+        .constraintSize({ maxWidth: 140 })
         .onClick(() => {
           this.pick('tools.vcs');
         })
@@ -854,10 +914,11 @@ export struct MenuBarView {
       .alignItems(VerticalAlign.Center)
 
     }
-    // 不能写 width('100%')：顶栏这一行里它后面还有主工具栏（NewUiRunWidget +
-    // SearchEverywhere + SettingsEntryPoint），写满整行会把工具栏挤成 0 宽 → 那些按钮全都不显示。
-    // 同时限制最大宽度，保证工具栏那边的 ⋮ / 随处搜索 / 设置不会被挤出窗口右缘。
-    .constraintSize({ maxWidth: '62%' })
+    // 不能写 width('100%') 而无预算：顶栏这一行后面还有主工具栏（运行部件 + 随处搜索 + 设置），
+    // 写满整行会把工具栏挤成 0 宽。现在菜单标题的可见数量由 menuBudget（含「»」溢出）控制，
+    // 自身宽度 ≈ 产品标识 + 菜单预算 + 工程/VCS 部件，天然给工具栏留出右侧空间，
+    // 所以上限放宽到 100%（原来固定 62% 会在合并模式下把菜单裁掉）。
+    .constraintSize({ maxWidth: '100%' })
     .height(MENU_BAR_HEIGHT)
     .backgroundColor(Color.Transparent)
     // 弹层要画在菜单栏这一条之外，因此不能裁剪

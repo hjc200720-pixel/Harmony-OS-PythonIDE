@@ -107,9 +107,12 @@ export class PyTheme {
   // EditorTabs：background=editor-bg(#191A1C)、选中底=blue-40(#233558)、下划线=blue-60(#2E4D89)
   tabActiveBg: string = '#233558';
   tabInactiveBg: string = '#191A1C';
-  tabActiveFg: string = '#DFE1E5';
-  tabInactiveFg: string = '#9DA0A8';
+  // PyCharm 2026.3 实测：选中标签文字 #D1D3D9、未选中 #B3B7BE
+  tabActiveFg: string = '#D1D3D9';
+  tabInactiveFg: string = '#B3B7BE';
   tabUnderline: string = '#2E4D89';
+  /** 树/列表选中行底色：PyCharm 2026.3 实测 #33353B（不是蓝色） */
+  listSelectedBg: string = '#33353B';
   /** 标签 hover：主题 EditorTabs.hoverBackground = tab-bg-hovered #FFFFFF17 → #17FFFFFF */
   tabHoverBg: string = '#17FFFFFF';
 
@@ -232,6 +235,8 @@ class LightTheme extends PyTheme {
   tabActiveFg: string = '#1F2329';
   tabInactiveFg: string = '#6C707E';
   tabUnderline: string = '#3574F0';
+  /** 树/列表选中行底色（浅色主题沿用 IntelliJ Light 的浅蓝选中） */
+  listSelectedBg: string = '#D4E2FF';
   tabHoverBg: string = '#E9EBEE';
 
   textPrimary: string = '#1F2329';
@@ -294,7 +299,10 @@ export class PyFont {
   static readonly monoBold: string = 'JetBrains Mono Bold';
   static readonly monoFallback: string = 'HarmonyOS Sans';
   static readonly ui: string = 'HarmonyOS Sans';
-  static readonly defaultCodeSize: number = 14;
-  /** 行高 = fontSize * lineHeightRatio，编辑器与行号槽共用（1.45 更接近 PyCharm 的紧凑观感） */
-  static readonly lineHeightRatio: number = 1.45;
+  static readonly defaultCodeSize: number = 13;
+  /**
+   * 行高 = fontSize * lineHeightRatio，编辑器与行号槽共用。
+   * PyCharm 2026.3 实机实测：字号 13 时行高 22dp（ratio = 22/13 ≈ 1.6923）。
+   */
+  static readonly lineHeightRatio: number = 1.6923;
 }

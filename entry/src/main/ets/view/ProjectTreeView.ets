@@ -50,14 +50,14 @@ import {
   IconCollapseAll, IconChevronsUp, IconChevronsDown, IconMoreVertical, IconExpandAll, IconLocate
 } from './IdeIcons';
 
-/** 工具窗标题栏高度 */
-const TITLE_BAR_HEIGHT: number = 28;
+/** 工具窗标题栏高度（PyCharm 2026.3 实测：项目工具窗标题区 42vp） */
+const TITLE_BAR_HEIGHT: number = 42;
 /** 树行高（PyCharm 紧凑行高 24vp） */
 const ROW_HEIGHT: number = 24;
 /** 树的基准缩进 */
 const ROW_BASE_INDENT: number = 12;
-/** 每一层深度的额外缩进 */
-const ROW_DEPTH_STEP: number = 14;
+/** 每一层深度的额外缩进（PyCharm 实测：每级 38px @2x = 19vp） */
+const ROW_DEPTH_STEP: number = 19;
 /** 小图标尺寸 */
 const SMALL_ICON: number = 14;
 /** 上下文菜单项行高 */
@@ -82,7 +82,8 @@ const CTX_RUN: string = 'ctx.run';
 
 // ── 显式类型的布局常量 ──────────────────────────────────────
 const ELLIPSIS: TextOverflowOptions = { overflow: TextOverflow.Ellipsis };
-const TITLE_BAR_PAD: Padding = { left: 10, right: 4 };
+// PyCharm 2026.3 实测：工具窗标题距小岛左缘约 16~18vp
+const TITLE_BAR_PAD: Padding = { left: 16, right: 4 };
 const TITLE_BAR_EDGE: EdgeWidths = { top: 0, right: 0, bottom: 1, left: 0 };
 const FILTER_ROW_PAD: Padding = { left: 8, right: 8, top: 4, bottom: 4 };
 const FILTER_INPUT_PAD: Padding = { left: 6, right: 6 };
@@ -147,7 +148,7 @@ struct ProjectTreeRow {
 
   private rowBg(): ResourceColor {
     if (this.selected) {
-      return this.theme.selectedBg;
+      return this.theme.listSelectedBg;
     }
     return this.hovered ? this.theme.hoverBg : Color.Transparent;
   }

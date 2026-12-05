@@ -171,6 +171,8 @@ HarmonyPyIDE/
    ├─ CPYTHON-PORT-NOTES.md                   CPython→OHOS 移植的踩坑与结论（强烈建议先读）
    ├─ DEVICE-ADAPTATION.md                    平板与鸿蒙 PC 适配清单
    ├─ FEATURE_AUDIT.md                        逐轮功能核查/实现/真机验证记录（最详细的一手记录）
+   ├─ UI_ALIGNMENT.md                         界面按 PyCharm 2026.3 实机测量的对齐记录（测量值/改动/已知差异）
+   ├─ ICON_MAP.md                             PyCharm 官方 expui 图标提取与「kind → 深/浅文件」映射表
    ├─ DELIVERY.md                             交付总览：能力地图 / 验证方法 / 已知边界
    └─ ROADMAP.md                              未完成项与后续计划
 ```
@@ -253,5 +255,6 @@ hdc install -r entry\build\default\outputs\default\entry-default-signed.hap
 - [构建 / 签名 / 安装](docs/BUILD.md)
 - [CPython 交叉编译移植笔记](docs/CPYTHON-PORT-NOTES.md)
 - [平板与鸿蒙 PC 适配](docs/DEVICE-ADAPTATION.md)
+- [界面与 PyCharm 对齐记录](docs/UI_ALIGNMENT.md)
 - [路线图](docs/ROADMAP.md)
 - [第三方许可与来源](docs/LICENSES.md)

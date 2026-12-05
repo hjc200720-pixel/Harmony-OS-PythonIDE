@@ -51,7 +51,8 @@ import {
 } from './IdeIcons';
 
 /** 工具栏高度（PyCharm New UI 主工具栏约 36vp） */
-const TOOLBAR_HEIGHT: number = 38;
+// PyCharm 2026.3 实机实测：顶栏（菜单/工具栏合并行）高 85~86px @2x = 42.5~43dp
+const TOOLBAR_HEIGHT: number = 43;
 /** 工具按钮点击热区边长 */
 const TOOL_BTN_SIZE: number = 26;
 /** 搜索框宽度 */

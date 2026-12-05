@@ -159,7 +159,7 @@ export enum LayoutSize {
 @Observed
 export class AppSettings {
   themeName: string = 'darcula';
-  fontSize: number = 14;
+  fontSize: number = 13;
   tabSize: number = 4;
   showLineNumbers: boolean = true;
   wordWrap: boolean = false;

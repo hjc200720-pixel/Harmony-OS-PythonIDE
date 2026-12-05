@@ -20,8 +20,8 @@
 
 import { PyTheme, PyFont } from '../common/Theme';
 
-/** 状态栏高度（PyCharm New UI 为 24vp） */
-const STATUS_BAR_HEIGHT: number = 24;
+/** 状态栏高度（PyCharm 2026.3 实机实测 64px @2x = 32vp） */
+const STATUS_BAR_HEIGHT: number = 32;
 /** 单项水平内边距 */
 const ITEM_PADDING_H: number = 8;
 /** 状态栏文字字号 */

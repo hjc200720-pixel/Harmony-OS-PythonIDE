@@ -103,5 +103,6 @@
 
 | 文档 | 内容 |
 |---|---|
-| [FEATURE_AUDIT.md](FEATURE_AUDIT.md) | 逐项审计（0.1–0.95）：每项含 PyCharm 文件依据、真机证据、未做项、踩坑教训（20+ 条）|
+| [FEATURE_AUDIT.md](FEATURE_AUDIT.md) | 逐项审计（0.1–0.97）：每项含 PyCharm 依据、真机证据、未做项、踩坑教训（25+ 条）|
+| [UI_ALIGNMENT.md](UI_ALIGNMENT.md) | 界面与 PyCharm 2026.3 的实机测量对照：尺寸/颜色/图标差异、4 批改动、验证证据、已知差异 |
 | `../_cache/pycharm/FULL_GAP_REPORT.md` | PyCharm 安装包解析出的 595 组 / 2253 条菜单项与实现状态对比 |

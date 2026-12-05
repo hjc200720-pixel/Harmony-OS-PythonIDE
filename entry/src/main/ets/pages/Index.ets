@@ -241,8 +241,8 @@ function toolWindowPanels(): ToolWindowPanel[] {
 }
 
 const RIGHT_STRIP_WIDTH: number = 50;
-// 与 MenuBarView.MENU_BAR_HEIGHT / ToolBarView.TOOLBAR_HEIGHT 一致（同为 38）
-const RIGHT_STRIP_TOP: number = 38;
+// 与 MenuBarView.MENU_BAR_HEIGHT / ToolBarView.TOOLBAR_HEIGHT 一致（同为 43，PyCharm 实测）
+const RIGHT_STRIP_TOP: number = 43;
 
 /** 项目颜色（PyCharm 的 ProjectColorInfo 调色板）：top = 顶栏渐变色，mid = 过渡色 */
 class ProjectColor {
@@ -647,12 +647,14 @@ struct Index {
   @State windowWidth: number = 0;
   /** 左右竖条宽度（对应 ui.lnf.xml 的 TOOL_WINDOW_LEFT/RIGHT_SIDE_CUSTOM_WIDTH，
    *  可拖拽调整并用 PersistentStorage 持久化） */
-  @StorageLink('leftStripWidth') leftStripW: number = 50;
+  @StorageLink('leftStripWidth') leftStripW: number = 59;
   /** 拖拽起点宽度（竖条调宽用） */
   @State dragStartW: number = 0;
   /** 工程目录监听（native inotify） */
   private dirWatcher: DirWatcher = new DirWatcher();
-  @StorageLink('rightStripWidth') rightStripW: number = 50;
+  @StorageLink('rightStripWidth') rightStripW: number = 59;
+  /** UI 对齐版本号：用于「老默认值 → PyCharm 实测值」的一次性迁移（竖条宽度/编辑器字号）*/
+  @StorageLink('uiParityVersion') uiParityVersion: number = 0;
   /** 右侧工具窗面板宽度（可拖拽，持久化） */
   @StorageLink('rightPanelWidth') rightPanelW: number = 320;
   /** 当前打开的右侧工具窗 id（空 = 关闭）。PyCharm 右侧工具窗是内嵌面板 */
@@ -826,6 +828,10 @@ struct Index {
   /** 展开中的菜单标题与弹层位置（菜单弹层由页面级渲染，否则点不到） */
   @State menuOpenTitle: string = '';
   @State menuPopupX: number = 0;
+  /** 「»」溢出菜单：被收起的顶级菜单标题、弹层锚点、显隐（PyCharm ExpandedMenuBar 行为）*/
+  @State overflowMenuShown: boolean = false;
+  @State overflowMenuX: number = 0;
+  @State overflowMenuTitles: string[] = [];
   /** 左右竖条当前选中的工具窗 id（PyCharm New UI 的 tool window 选中态） */
   @State sideKind: string = 'project';
   /** 竖条 hover 中的项（hover 灰底，选中蓝底） */
@@ -876,6 +882,9 @@ struct Index {
    *   'hamburger' 隐藏在汉堡按钮下方 / 'merged' 与主工具栏合并 / 'above' 显示在主工具栏上方
    */
   // PyCharm 默认就是 UNDER_HAMBURGER_BUTTON（MainMenuDisplayMode 枚举首项）
+  // 实测 PyCharm 2026.3（1050dp 与 1400dp 两个宽度）：默认是「菜单收在 ☰ 下」（UNDER_HAMBURGER_BUTTON），
+  // 顶栏只显示 产品图标 + ☰ + 工程部件 + 版本控制部件；点 ☰ 才横向展开菜单标题。
+  // （旧文档写的 MERGED_WITH_MAIN_TOOLBAR 是 2026.2.2 的配置，当前版本已不是默认。）
   @State menuMode: string = 'hamburger';
   /** 汉堡按钮是否已横向展开菜单（PyCharm: ide.main.menu.expand.horizontal） */
   @State hamburgerShown: boolean = false;
@@ -987,8 +996,10 @@ struct Index {
 
   aboutToAppear(): void {
     // 竖条宽度持久化（对应 ui.lnf.xml 的 TOOL_WINDOW_LEFT/RIGHT_SIDE_CUSTOM_WIDTH）
-    PersistentStorage.persistProp('leftStripWidth', 50);
-    PersistentStorage.persistProp('rightStripWidth', 50);
+    // PyCharm 2026.3 实际配置实测为 59（老版本这里是 50）
+    PersistentStorage.persistProp('leftStripWidth', 59);
+    PersistentStorage.persistProp('rightStripWidth', 59);
+    PersistentStorage.persistProp('uiParityVersion', 0);
     // 所有可拖拽调整的尺寸都持久化（重启后保持，不是固定值）
     PersistentStorage.persistProp('rightPanelWidth', 320);
     PersistentStorage.persistProp('leftSplitRatio', 0.6);
@@ -1057,6 +1068,24 @@ struct Index {
       this.appendError(`注册代码字体失败（将回退到系统字体）：${JSON.stringify(err)}`);
     }
     this.settings = SettingsService.init(this.uiContext);
+    // ── UI 对齐迁移（一次性）──────────────────────────────────────────────
+    // 依据本机 PyCharm 2026.3 实测：竖条宽 59（ui.lnf.xml）、编辑器默认字号 13（other.xml 未自定义）。
+    // 只迁移「仍是旧默认值」的项，用户手动拖过/改过的值保留。
+    if (this.uiParityVersion < 1) {
+      if (this.leftStripW === 50) {
+        this.leftStripW = 59;
+      }
+      if (this.rightStripW === 50) {
+        this.rightStripW = 59;
+      }
+      if (this.settings.fontSize === 14) {
+        this.settings.fontSize = 13;
+        this.settings = this.settings;
+        SettingsService.save(this.settings);
+      }
+      this.uiParityVersion = 1;
+      FileService.log('uiParity migration -> strip=59/font=13');
+    }
     // 折叠状态恢复（按文件持久化）
     this.foldedStarts = this.settings.foldedFolds.length > 0
       ? this.settings.foldedFolds.split(',') : [];
@@ -7410,6 +7439,14 @@ struct Index {
     return this.settings.leftPanelWidth;
   }
 
+  /** 主菜单标题区可用宽度（vp）：窗口宽 − 左侧产品标识/工程部件/VCS 部件 − 右侧运行与工具按钮区 */
+  private menuTitleBudget(): number {
+    // 右侧（运行配置 + 运行/调试/停止 + ⋯ + 搜索 + 设置 + 账号）约 340vp；
+    // 左侧（产品标识 + 工程部件 + VCS 部件）约 300vp；再留 60vp 余量。
+    const reserve: number = 700;
+    return Math.max(140, this.windowWidth - reserve);
+  }
+
   private bottomPanelHeight(): number {
     if (this.layoutSize === LayoutSize.COMPACT) {
       return 150;
@@ -7431,6 +7468,51 @@ struct Index {
         this.saveTab(tab);
       }
     }, this.settings.autoSaveDelayMs);
+  }
+
+  /**
+   * 「»」溢出菜单弹层：主菜单标题区放不下时，列出被收起的顶级菜单标题（PyCharm ExpandedMenuBar）。
+   * 必须在页面级渲染：菜单栏组件只有 38vp 高，组件内的弹层收不到点击。
+   */
+  @Builder
+  OverflowMenuLayer() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      // 点击空白处关闭（与菜单弹层一致）
+      Column()
+        .width('100%')
+        .height('100%')
+        .backgroundColor(Color.Transparent)
+        .onClick(() => {
+          this.overflowMenuShown = false;
+        })
+      Column() {
+        ForEach(this.overflowMenuTitles, (title: string) => {
+          Text(title)
+            .fontSize(12)
+            .fontFamily(PyFont.ui)
+            .fontColor(this.theme.textPrimary)
+            .width('100%')
+            .maxLines(1)
+            .textOverflow({ overflow: TextOverflow.Ellipsis })
+            .padding({ left: 12, right: 12, top: 6, bottom: 6 })
+            .onClick(() => {
+              // 先收起溢出层，再让页面级菜单弹层在溢出按钮位置展开该菜单
+              this.overflowMenuShown = false;
+              this.menuOpenTitle = title;
+              this.menuPopupX = this.overflowMenuX;
+            })
+        }, (title: string) => `ovf-${title}`)
+      }
+      .width(180)
+      .padding({ top: 4, bottom: 4 })
+      .backgroundColor(this.theme.popupBg)
+      .border({ width: 1, color: this.theme.border })
+      .borderRadius(this.theme.popupArc)
+      .position({ x: this.overflowMenuX, y: 43 })
+    }
+    .width('100%')
+    .height('100%')
+    .zIndex(40)
   }
 
   // ── 渲染 ───────────────────────────────────────────────────────────────
@@ -7469,6 +7551,15 @@ struct Index {
               openMenuTitle: $menuOpenTitle,
               popupX: $menuPopupX,
               showTitles: this.hamburgerShown,
+              // 展开 ☰ 后菜单标题同样受预算约束：窄窗放不下时裁进 » 溢出，
+              // 而不是把工程部件/版本控制/右侧工具栏挤出窗口（真机窄窗验证发现的缺陷）
+              menuBudget: this.menuTitleBudget(),
+              onOverflow: (anchorX: number, titles: string[]) => {
+                this.overflowMenuX = anchorX;
+                this.overflowMenuTitles = titles;
+                this.overflowMenuShown = true;
+                this.menuOpenTitle = '';
+              },
               hamburger: true,
               onHamburgerToggle: () => {
                 // ExpandableMenu.switchState：再点一次收回
@@ -7492,6 +7583,13 @@ struct Index {
               openMenuTitle: $menuOpenTitle,
               popupX: $menuPopupX,
               showTitles: true,
+              menuBudget: this.menuTitleBudget(),
+              onOverflow: (anchorX: number, titles: string[]) => {
+                this.overflowMenuX = anchorX;
+                this.overflowMenuTitles = titles;
+                this.overflowMenuShown = true;
+                this.menuOpenTitle = '';
+              },
               onMenuAction: (action: string) => this.handleAction(action)
             })
           }
@@ -7536,7 +7634,7 @@ struct Index {
         // 顶栏右键 / 长按 → MainToolbarPopupActions（PyCharm 顶部工具栏右键菜单）
         .onMouse((event: MouseEvent) => {
           if (event.button === MouseButton.Right) {
-            this.openTopMenu(event.x, event.y + 38);
+            this.openTopMenu(event.x, event.y + 43);
           }
         })
         // 平板没有右键：长按等效右键，位置取长按点（不再是固定坐标）
@@ -8346,7 +8444,8 @@ struct Index {
                   })
               }
               .width('100%')
-              .height(30)
+              // PyCharm 2026.3 实测：工具窗标题区 42vp（右栏同左栏）
+              .height(42)
               .padding({ left: 10, right: 6 })
               .alignItems(VerticalAlign.Center)
 
@@ -9187,6 +9286,11 @@ if (this.settings.showBottomToolWindow) {
         })
       }
 
+      // 「»」溢出菜单弹层（菜单标题放不下时）
+      if (this.overflowMenuShown) {
+        this.OverflowMenuLayer()
+      }
+
       if (this.toast.length > 0) {
         Column() {
           Text(this.toast)
@@ -9366,72 +9470,57 @@ if (this.settings.showBottomToolWindow) {
     return 'run';
   }
 
-  /** 竖条项的图标资源（PyCharm New UI 工具窗图标，优先用 20×20 高清变体） */
+  /** 竖条项的图标资源：PyCharm 官方 expui 图标（深/浅主题各一套，Apache-2.0，取自 2026.3 安装包） */
   private sideIcon(kind: string): string {
-    if (kind === 'project') {
-      return 'icons/twProject20.svg';
-    }
-    if (kind === 'bookmarks') {
-      return 'icons/twBookmarks20.svg';
-    }
-    if (kind === 'learn') {
-      return 'icons/twLearn20.svg';
-    }
-    if (kind === 'structure') {
-      return 'icons/twStructure20.svg';
-    }
-    if (kind === 'more') {
-      // 原 moreVertical.svg 是 16px、圆点直径 2px，按 20px 渲染后几乎不可见 → 用 20px 版
-      return 'icons/moreVertical20.svg';
-    }
-    if (kind === 'processOutput') {
-      return 'icons/console.svg';
-    }
-    if (kind === 'pythonConsole') {
-      return 'icons/pyConsole.svg';
-    }
-    if (kind === 'services') {
-      return 'icons/twServices20.svg';
-    }
-    if (kind === 'terminal') {
-      return 'icons/twTerminal.svg';
-    }
-    if (kind === 'problems') {
-      return 'icons/twProblems20.svg';
-    }
-    if (kind === 'vcs') {
-      return 'icons/twVcs20.svg';
-    }
-    if (kind === 'packages') {
-      // expui/toolwindows/dependencies@20x20.svg
-      return 'icons/twDeps20.svg';
-    }
-    if (kind === 'notifications') {
-      return 'icons/twNotifications20.svg';
-    }
-    if (kind === 'commit') {
-      return 'icons/twCommit20.svg';
-    }
-    if (kind === 'database') {
-      // expui: intellij.database.jar!icons/toolWindowDatabase.svg
-      return 'icons/twDatabase20.svg';
-    }
-    if (kind === 'gradle' || kind === 'maven') {
-      // 构建工具：expui/toolwindows/build@20x20.svg
-      return 'icons/twBuild20.svg';
-    }
-    if (kind === 'plots') {
-      return 'icons/twDataView20.svg';
-    }
-    if (kind === 'aiChat') {
-      // expui/toolwindows/toolWindowAskAI@20x20.svg
-      return 'icons/twAi20.svg';
-    }
-    if (kind === 'wordbook') {
-      return 'icons/wordbook.svg';
-    }
-    return 'icons/twRun20.svg';
+    return this.theme.isDark ? this.sideIconDark(kind) : this.sideIconLight(kind);
   }
+
+  /** 深色主题（Darcula）：expui 深色变体（#CED0D6 一类）；映射见 _cache/uiref/ICON_MAP.md §6 */
+  private sideIconDark(kind: string): string {
+    if (kind === 'project') { return 'icons/pwProject.svg'; }
+    if (kind === 'bookmarks') { return 'icons/pwBookmarks.svg'; }
+    if (kind === 'learn') { return 'icons/pwLearn.svg'; }
+    if (kind === 'structure') { return 'icons/pwStructure.svg'; }
+    if (kind === 'more') { return 'icons/pwMore.svg'; }
+    if (kind === 'processOutput') { return 'icons/pwPythonProcessOutput.svg'; }
+    if (kind === 'pythonConsole') { return 'icons/pwPythonConsole.svg'; }
+    if (kind === 'services') { return 'icons/pwServices.svg'; }
+    if (kind === 'terminal') { return 'icons/pwTerminal.svg'; }
+    if (kind === 'problems') { return 'icons/pwProblems.svg'; }
+    if (kind === 'vcs') { return 'icons/pwVcs.svg'; }
+    if (kind === 'packages') { return 'icons/pwDependencies.svg'; }
+    if (kind === 'notifications') { return 'icons/pwNotifications.svg'; }
+    if (kind === 'commit') { return 'icons/pwCommit.svg'; }
+    if (kind === 'database') { return 'icons/pwDatabase.svg'; }
+    if (kind === 'gradle' || kind === 'maven') { return 'icons/pwBuild.svg'; }
+    if (kind === 'plots') { return 'icons/pwDataView.svg'; }
+    if (kind === 'aiChat') { return 'icons/pwAiAssistant.svg'; }
+    return 'icons/pwRun.svg';
+  }
+
+  /** 浅色主题（IntelliJ Light）：expui 浅色变体（#6C707E 一类） */
+  private sideIconLight(kind: string): string {
+    if (kind === 'project') { return 'icons/lwProject.svg'; }
+    if (kind === 'bookmarks') { return 'icons/lwBookmarks.svg'; }
+    if (kind === 'learn') { return 'icons/lwLearn.svg'; }
+    if (kind === 'structure') { return 'icons/lwStructure.svg'; }
+    if (kind === 'more') { return 'icons/lwMore.svg'; }
+    if (kind === 'processOutput') { return 'icons/lwPythonProcessOutput.svg'; }
+    if (kind === 'pythonConsole') { return 'icons/lwPythonConsole.svg'; }
+    if (kind === 'services') { return 'icons/lwServices.svg'; }
+    if (kind === 'terminal') { return 'icons/lwTerminal.svg'; }
+    if (kind === 'problems') { return 'icons/lwProblems.svg'; }
+    if (kind === 'vcs') { return 'icons/lwVcs.svg'; }
+    if (kind === 'packages') { return 'icons/lwDependencies.svg'; }
+    if (kind === 'notifications') { return 'icons/lwNotifications.svg'; }
+    if (kind === 'commit') { return 'icons/lwCommit.svg'; }
+    if (kind === 'database') { return 'icons/lwDatabase.svg'; }
+    if (kind === 'gradle' || kind === 'maven') { return 'icons/lwBuild.svg'; }
+    if (kind === 'plots') { return 'icons/lwDataView.svg'; }
+    if (kind === 'aiChat') { return 'icons/lwAiAssistant.svg'; }
+    return 'icons/lwRun.svg';
+  }
+
 
   /** 左侧竖条的标签文字（PyCharm 是图标在上、文字在下） */
   private sideLabel(kind: string): string {
@@ -9672,24 +9761,27 @@ if (this.settings.showBottomToolWindow) {
                   .fontColor(this.theme.accent)
                   .margin({ left: 6 })
               }
-              IconClose({ iconSize: 11, color: this.theme.textSecondary })
-                .margin({ left: 8 })
-                .onClick(() => this.closeTab(tab.id))
+              // PyCharm 2026.3 实测：关闭按钮只出现在**选中**标签上（未选中标签只显示文件名）
+              if (tab.id === this.activeTabId) {
+                IconClose({ iconSize: 11, color: this.theme.textSecondary })
+                  .margin({ left: 8 })
+                  .onClick(() => this.closeTab(tab.id))
+              }
             }
-            .height(34)
+            // PyCharm 2026.3 实测：选中标签是 28vp 高的圆角药丸（1vp 整圈描边 #2E4D89 + 底色 #233558），
+            // 未选中标签无底色；标签栏本体 40vp（上下各留 6vp 给药丸）
+            .height(28)
             // PyCharm 的编辑器标签：图标 + 文件名 + 关闭按钮**靠左**，标签宽度随内容
             .justifyContent(FlexAlign.Start)
             // EditorTabs.unselectedAlpha = 0.75（主题实测）
             .opacity(tab.id === this.activeTabId ? 1 : 0.75)
             // EditorTabs.tabInsets = -6,8,-6,8（主题实测）
             .padding({ left: 8, right: 8 })
-            .backgroundColor(tab.id === this.activeTabId ? this.theme.tabActiveBg : this.theme.tabInactiveBg)
-            // PyCharm New UI 的标签上沿是圆角
-            // 主题 ManyIslandsDark：Component.arc=8（标签上沿圆角）、EditorTabs.underlineArc=4（强调线圆角）
-            .borderRadius({ topLeft: 8, topRight: 8, bottomLeft: 4, bottomRight: 4 })
-            // 选中标签底部强调线：EditorTabs.underlineHeight = 4、underlineArc = 4
+            .backgroundColor(tab.id === this.activeTabId ? this.theme.tabActiveBg : Color.Transparent)
+            .borderRadius(6)
+            // 选中标签 = 整圈 1vp 描边（PyCharm 的「下划线」其实是描边最下沿）
             .border({
-              width: { bottom: tab.id === this.activeTabId ? 4 : 0 },
+              width: tab.id === this.activeTabId ? 1 : 0,
               color: this.theme.tabUnderline
             })
             .margin({ right: 1 })
@@ -9736,7 +9828,8 @@ if (this.settings.showBottomToolWindow) {
       // PyCharm 标签栏右端没有任何按钮，这里不再放"打开文件"文件夹图标。
     }
     .width('100%')
-    .height(34)
+    // PyCharm 2026.3 实测：标签栏高 40vp，下方 1vp 分隔线 #26282C
+    .height(40)
     .backgroundColor(this.theme.tabInactiveBg)
     .border({ width: { bottom: 1 }, color: this.theme.border })
   }
