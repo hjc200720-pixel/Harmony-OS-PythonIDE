@@ -34,6 +34,11 @@
 | 编辑器行高（13 号字） | 22 dp（44px@2x） | 18.85 vp（1.45×） | **22 vp**（1.6923×，42px） | ✅ |
 | 主菜单形态 | **☰ 汉堡**（1050dp 与 1400dp 实测都不显示菜单标题，点 ☰ 横向展开） | 汉堡（默认） | 汉堡 + **展开时 `»` 溢出** | ✅ |
 | 工具窗竖条图标 | expui 官方 20×20（深色 `#CED0D6` / 浅色 `#6C707E`） | 自绘 `tw*`（部分缺图/0 字节） | **58 个官方图标（29 对深浅）**，映射见 [ICON_MAP.md](ICON_MAP.md) | ✅ |
+| 编辑器上方导航条 | **没有**（标签栏下方直接是代码；路径在状态栏左侧） | 26vp 面包屑栏 | **默认隐藏**（菜单可开） | ✅ |
+| 工具窗标题栏动作图标 | 焦点不在面板时**不显示**，hover 才出现 | 7 个图标常显 | **hover/菜单打开时才显示** | ✅ |
+| 状态栏组成 | 左：工程›文件（带图标）；右：光标/换行符/编码/缩进/类型/解释器，**无 VCS 段** | 右侧多「示例工程」段；左纯文字 | 删除 VCS 段；左侧加工程/文件图标 | ✅ |
+| 标签栏首标签内边距 | 编辑岛左缘到首标签图标 ≈14.5 dp | 8 vp | **+6 vp**（≈14） | ✅ |
+| 标签 hover 态 | 未选中标签 hover 有浅底 | 无 | 加 `tabHoverBg` | ✅（代码级） |
 | 小岛间隙 | 5.5 dp | 6 vp | 6 vp（不变） | ✅ |
 | 小岛圆角 | 主题写 arc=20；截图像素拟合约 8~16dp（抗锯齿影响） | 20 vp | 20 vp（未改，存疑） | ⚠️ 待定 |
 | 最大化后编辑器视口 | 文字层/当前行高亮铺满编辑区 | 只到内容宽度（1022px，右侧空白点不到） | **铺满 2248px** | ✅ |
@@ -44,11 +49,11 @@
 |---|---|
 | `common/Theme.ets` | `lineHeightRatio` 1.45→1.6923（22/13）；标签文字色按实测；新增 `listSelectedBg`（深 `#33353B` / 浅 `#D4E2FF`） |
 | `model/Models.ets` | 编辑器默认字号 14→13 |
-| `pages/Index.ets` | 竖条默认 59 + 一次性迁移（`uiParityVersion`）；菜单默认汉堡；`»` 溢出弹层 + `menuTitleBudget`（含汉堡展开分支）；标签栏 40vp / 药丸 28vp；工具窗标题区 42vp；`RIGHT_STRIP_TOP` 43；关闭按钮仅选中标签 |
+| `pages/Index.ets` | 竖条默认 59 + 一次性迁移（`uiParityVersion`）；菜单默认汉堡；`»` 溢出弹层 + `menuTitleBudget`（含汉堡展开分支）；标签栏 40vp / 药丸 28vp；工具窗标题区 42vp；`RIGHT_STRIP_TOP` 43；关闭按钮仅选中标签；顶部导航条默认隐藏；标签栏左内边距 +6vp 与未选中标签 hover 底色 |
 | `view/MenuBarView.ets` | `MENU_BAR_HEIGHT` 43；`menuBudget` / `visibleMenuCount()` / `overflowAnchorX()` / `hiddenTitles()` / `»` 按钮；工程部件与 VCS 部件限宽（200/140vp） |
 | `view/ToolBarView.ets` | `TOOLBAR_HEIGHT` 43 |
-| `view/StatusBarView.ets` | 状态栏高 24→32 |
-| `view/ProjectTreeView.ets` | 标题栏 28→42；缩进步长 14→19；选中行用 `listSelectedBg`；标题左内边距 10→16 |
+| `view/StatusBarView.ets` | 状态栏高 24→32；删除右侧 VCS/工程段；左侧导航条加工程图标与文件类型图标 |
+| `view/ProjectTreeView.ets` | 标题栏 28→42；缩进步长 14→19；选中行用 `listSelectedBg`；标题左内边距 10→16；标题栏动作组改为 hover 才显示 |
 | `view/CodeEditor.ets` | 新增 `viewportW`（根 Scroll `onAreaChange`）与 `layerWidth()`：文本层/当前行高亮/输入层宽度 = max(内容宽, 视口宽−行号槽)，修掉最大化后右侧空白点不到光标 |
 | `resources/rawfile/icons/` | 新增 58 个 PyCharm expui 官方 SVG（`pw*` 深色 29 / `lw*` 浅色 29，Apache-2.0，逐字节取自 jar）；修复 `terminal` 缺图、`console.svg` 0 字节、`wordbook` 无素材 3 个坏引用 |
 
@@ -62,18 +67,19 @@
 | batch1 | 11:26 版 | `ui1_window.*` / `ui1_max.*` / `ui1_overflow_open.*` / `ui1_overflow_menu.*` / `ui1_MEASUREMENTS.md` | 竖条 58.9vp、行距 36px、合并菜单 + `»` 可用 |
 | batch2 | 11:46 版 | `ui2_window.*` / `ui2_max_clickright.*` / `ui2_narrow.*` / `ui2_MEASUREMENTS.md` | 顶栏 43.2vp、状态栏 32.1vp、标签栏 40vp、药丸 27.9vp、标题区 42.1vp、缩进 18.95vp、行高 22.1vp、图标 13/13 有图形、最大化视口 2248px 铺满 |
 | batch3/4 | 12:06 版 | `ui3_window.*` / `ui3_twotabs.*` / `ui3_tabs_3x.png` / `ui3_narrow_open.*` / `ui3_narrow_overflow.*` / `ui3_narrow_overflow_menu.*` / `ui3_light_window.*` | 窄窗（1216px≈640vp）展开菜单：只见「文件/编辑/»」，`»` 弹层列出其余 9 项且可展开；树选中行灰色；选中标签有 ×、未选中无 ×；浅色主题下竖条为浅色图标 |
+| batch5 | 12-06 16:09 版 | `ui5_window.*` / `ui5_max.*` / `ui5_hamburger.*` | 顶部面包屑默认消失（dump 无顶部路径行、代码行 1 紧接标签栏）；状态栏右侧无「示例工程」、左侧带图标；工具窗标题栏动作图标默认隐藏；☰ 展开 11 个标题正常 |
 | PyCharm 参照 | — | `_cache/uiref/ref_1050dp.png` / `ref_1400dp.png` / `crops/` / `MEASUREMENTS.md`；图标映射 → [ICON_MAP.md](ICON_MAP.md) | 测量原始数据与图标映射 |
 
 > 说明：batch3/4 的采集在 device-ui 子代理被中途停止时完成，**证据文件已全部落盘并由 Lead 直接复核**（树选中色采样 (56,57,62)≈#33353B、标签药丸/关闭按钮截图、窄窗溢出 dump、浅色主题截图）。
 
 ## 5. 已知差异（暂不对齐 / 待确认）
 
-1. **导航条位置**：PyCharm 2026.3 把 Navigation bar（面包屑 `python练习 › 文件.py`）放在窗口**底部**（状态栏左侧）；应用仍在编辑器**顶部**。属结构级改动，等确认后再做。
+1. **导航条**：PyCharm 2026.3 编辑器上方没有导航条，路径显示在状态栏左侧 —— 应用已改为**默认隐藏顶部面包屑**（状态栏左侧路径与 PyCharm 一致）；「视图 → 显示导航栏」仍可临时打开顶部栏（应用自身功能，默认不显示）。
 2. **顶栏项目色渐变**：PyCharm 顶栏左侧有项目色渐变（实测 `#334C36 → #26282C`，随项目色变化）；应用保持纯色（避免把项目色误当品牌色）。
 3. **系统标题栏**：HarmonyOS 浮窗由系统绘制标题栏与窗控按钮（− □ ×），无法像 PyCharm 那样把窗控并入应用顶栏。
 4. **小岛圆角**：主题 `Island.arc = 20`，但截图像素拟合约 8~16dp（抗锯齿/拟合误差），未擅自改。
 5. **单词本图标**：PyCharm 2026.3 安装包里没有对应 stripe 素材（可能来自第三方插件），应用侧 `wordbook` 未渲染，图标保持缺失/兜底。
-6. 编辑器装订区宽度、弹层圆角、状态栏条目顺序等**尚未逐项测量**。
+6. 编辑器装订区宽度（PyCharm 约 64dp，应用 43.6vp，差异原因未定）、弹层圆角、菜单弹层尺寸等**尚未逐项测量**；面板标题行高实测 45dp（应用 42vp，差 3vp 暂未改）。
 7. 本轮未采集「端点」面板截图（「更多工具窗…」弹窗在 dumpLayout 里不可见、滚动位置随机，误中相邻面板；功能代码未改，前一轮有 `final_09/dv_50` 证据）。
 
 ## 6. 复现方式

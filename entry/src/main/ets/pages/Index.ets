@@ -819,7 +819,11 @@ struct Index {
   @State showSideStrip: boolean = true;
   @State showStatusBar: boolean = true;
   // PyCharm：编辑器面包屑（导航栏）默认显示
-  @State showBreadcrumb: boolean = true;
+  /** 当前 hover 的标签 id（PyCharm 未选中标签 hover 时显示浅底） */
+  @State hoverTabId: string = '';
+  // PyCharm 2026.3 实机实测：编辑器上方**没有**导航条（面包屑），路径显示在状态栏左侧。
+  // 默认隐藏；「视图 → 显示导航栏」仍可临时打开（打开后是应用自己的顶部面包屑）。
+  @State showBreadcrumb: boolean = false;
   @State showIndentGuides: boolean = false;
   @State isFullScreen: boolean = false;
   @State splitRight: boolean = false;
@@ -9777,8 +9781,14 @@ if (this.settings.showBottomToolWindow) {
             .opacity(tab.id === this.activeTabId ? 1 : 0.75)
             // EditorTabs.tabInsets = -6,8,-6,8（主题实测）
             .padding({ left: 8, right: 8 })
-            .backgroundColor(tab.id === this.activeTabId ? this.theme.tabActiveBg : Color.Transparent)
+            .backgroundColor(tab.id === this.activeTabId
+              ? this.theme.tabActiveBg
+              : (this.hoverTabId === tab.id ? this.theme.tabHoverBg : Color.Transparent))
             .borderRadius(6)
+            // PyCharm：未选中标签 hover 时显示浅底（New UI 的 EditorTabs.hoverBackground）
+            .onHover((isHover: boolean) => {
+              this.hoverTabId = isHover ? tab.id : '';
+            })
             // 选中标签 = 整圈 1vp 描边（PyCharm 的「下划线」其实是描边最下沿）
             .border({
               width: tab.id === this.activeTabId ? 1 : 0,
@@ -9817,6 +9827,8 @@ if (this.settings.showBottomToolWindow) {
           }, (tab: EditorTab) => `${tab.id}_${tab.dirty}`)
         }
         .width('100%')
+        // PyCharm 2026.3 实测：编辑岛左缘到首个标签图标约 14.5vp（标签自身还有 8vp 内边距）
+        .padding({ left: 6 })
         .justifyContent(FlexAlign.Start)
       }
       .align(Alignment.TopStart)

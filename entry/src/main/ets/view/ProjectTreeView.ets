@@ -420,6 +420,8 @@ export struct ProjectTreeView {
   @State showFilter: boolean = false;
   /** ⋮ 菜单开关（ProjectView.ToolWindow.*Reactions） */
   @State gearShown: boolean = false;
+  /** 标题栏是否 hover：PyCharm 2026.3 实测标题栏动作图标默认**不显示**，hover 标题栏才出现 */
+  @State titleHover: boolean = false;
   /** 排序方式：name / type / timeDesc / timeAsc / manual（ProjectView.Sort.Actions） */
   @State sortBy: string = 'name';
   /** 文件夹总在最前（ProjectView.FoldersAlwaysOnTop） */
@@ -767,20 +769,27 @@ export struct ProjectTreeView {
         // ── 按 PyCharm 文件 PlatformActions.xml 的 <group id="ProjectViewToolbar"> 还原 ──
         //   NewElement(+，cfg1.xml anchor=first) | SelectInProjectView(locate)
         //   ExpandRecursively / ExpandAll(同一图标) / CollapseAll
-        this.titleIcon('add')
-        this.titleSeparator()
-        this.titleIcon('locate')
-        this.titleIcon('expandAll')
-        this.titleIcon('collapseAll')
-        this.titleIcon('more')
-        this.titleIcon('filter')
-        this.titleIcon('hide')
+        // PyCharm 2026.3 实机实测：焦点在编辑器时标题栏动作图标**不显示**，hover 工具窗标题栏才出现
+        // （与旧版「常显」不同）；筛选框/⋮ 菜单打开时保持显示，避免交互中断。
+        if (this.titleHover || this.gearShown || this.showFilter) {
+          this.titleIcon('add')
+          this.titleSeparator()
+          this.titleIcon('locate')
+          this.titleIcon('expandAll')
+          this.titleIcon('collapseAll')
+          this.titleIcon('more')
+          this.titleIcon('filter')
+          this.titleIcon('hide')
+        }
       }
       .width('100%')
       .height(TITLE_BAR_HEIGHT)
       .padding(TITLE_BAR_PAD)
       .alignItems(VerticalAlign.Center)
       .backgroundColor(this.theme.panelBg)
+      .onHover((isHover: boolean) => {
+        this.titleHover = isHover;
+      })
       // PC：标题栏右键 → ToolWindowContextMenu（PyCharm 同名菜单）
       .onMouse((event: MouseEvent) => {
         if (event.button === MouseButton.Right) {

@@ -1,8 +1,8 @@
 /**
  * StatusBarView —— PyCharm New UI 风格底部状态栏（高 26vp，上边框 1vp）
  *
- * 左侧：当前提示 message（灰字）
- * 右侧依次：解释器 / ABI（灰字不可点）/ 光标行列 / 缩进 / 编码 / 换行符 / 主题
+ * 左侧：工程 › 文件（PyCharm 2026.3 实测：导航条在状态栏左侧，带工程/文件小图标）+ 临时提示 message
+ * 右侧依次（PyCharm 2026.3 实测顺序）：光标行列 / 换行符 / 编码 / 缩进 / 类型 / 解释器
  *
  * API 出处（HarmonyOS 26.0.0 / API 26 SDK）：
  *  - Text(content?, TextOptions?)               : component/text.d.ts:75
@@ -19,6 +19,8 @@
  */
 
 import { PyTheme, PyFont } from '../common/Theme';
+import { IconAsset } from './IdeIcons';
+import { fileIconOf } from '../common/FileIcons';
 
 /** 状态栏高度（PyCharm 2026.3 实机实测 64px @2x = 32vp） */
 const STATUS_BAR_HEIGHT: number = 32;
@@ -77,7 +79,7 @@ export struct StatusBarView {
   private makeItems(): StatusItem[] {
     const items: StatusItem[] = [];
     items.push(new StatusItem('status.cursor', `${this.cursorLine}:${this.cursorColumn}`, true));
-    items.push(new StatusItem('status.vcs', this.vcsLabel, true));
+    // PyCharm 2026.3 实机实测：右侧**没有** VCS/工程段（工程名只在左下角导航条里）
     items.push(new StatusItem('status.eol', this.eol, true));
     items.push(new StatusItem('status.encoding', this.encoding, true));
     items.push(new StatusItem('status.indent', `${this.tabSize} 个空格`, true));
@@ -117,6 +119,9 @@ export struct StatusBarView {
     Row() {
       // ── 左侧：导航栏（面包屑）+ 临时提示 ──────────────
       Row() {
+        // PyCharm 2026.3 实测：导航条左侧有工程（文件夹）图标
+        IconAsset({ iconSize: 14, file: 'icons/projectRoot.svg' })
+          .margin({ right: 4 })
         Text(this.projectLabel.length > 0 ? this.projectLabel : '未打开工程')
           .fontSize(STATUS_FONT_SIZE)
           .fontFamily(PyFont.ui)
@@ -127,6 +132,9 @@ export struct StatusBarView {
             .fontSize(STATUS_FONT_SIZE)
             .fontFamily(PyFont.ui)
             .fontColor(this.theme.textDisabled)
+          // PyCharm 2026.3 实测：文件段前有该文件类型的图标（.py 用 Python 图标）
+          IconAsset({ iconSize: 14, file: fileIconOf(this.fileLabel) })
+            .margin({ left: 2, right: 4 })
           Text(this.fileLabel)
             .fontSize(STATUS_FONT_SIZE)
             .fontFamily(PyFont.ui)
