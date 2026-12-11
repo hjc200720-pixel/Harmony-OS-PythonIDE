@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="dark" data-style="b">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -255,6 +255,38 @@
 <style>
   iconify-icon { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.12em; }
 </style>
+<style>
+  /* ===== 风格 A：贴近现状（PyCharm 精修）===== */
+  html[data-style="a"] .brand { background: linear-gradient(135deg, #3776ab, #ffd43b); box-shadow: none; }
+  html[data-style="a"] .brand span { color: #fff; text-shadow: 0 1px 1px rgba(0,0,0,.35); }
+  html[data-style="a"] .runpill { background: #3f8f5f; box-shadow: none; border-radius: 6px; font-weight: 600; }
+  html[data-style="a"] .stopsq { border-color: color-mix(in srgb, var(--red) 60%, transparent); }
+  html[data-style="a"] .panel, html[data-style="a"] .editor, html[data-style="a"] .rp { border-radius: 8px; }
+  html[data-style="a"] .sitem.active { background: color-mix(in srgb, var(--panel-2) 90%, var(--accent) 10%); }
+  html[data-style="a"] .btn.primary { background: var(--accent); }
+  html[data-style="a"] .tab.active { box-shadow: none; }
+  html[data-style="a"] .win { border-radius: 10px; }
+
+  /* ===== 风格 C：高密度极简 ===== */
+  html[data-style="c"] .topbar { height: 38px; }
+  html[data-style="c"] .tabs { height: 34px; }
+  html[data-style="c"] .tab { height: 24px; border-radius: 4px; font-size: 11.5px; }
+  html[data-style="c"] .panel-h { height: 34px; padding: 0 10px 0 12px; }
+  html[data-style="c"] .statusbar { height: 26px; font-size: 11px; }
+  html[data-style="c"] .stripe { width: 48px; }
+  html[data-style="c"] .sitem { width: 36px; height: 32px; font-size: 7.5px; border-radius: 6px; }
+  html[data-style="c"] .sitem iconify-icon { font-size: 15px; }
+  html[data-style="c"] .trow { height: 21px; }
+  html[data-style="c"] .panel, html[data-style="c"] .editor, html[data-style="c"] .rp { border-radius: 4px; }
+  html[data-style="c"] .code { --lh: 20px; font-size: 12px; }
+  html[data-style="c"] .gutter { font-size: 11px; width: 38px; }
+  html[data-style="c"] .runpill { background: var(--accent); box-shadow: none; border-radius: 4px; }
+  html[data-style="c"] .brand { background: none; border: 1px solid var(--line); box-shadow: none; }
+  html[data-style="c"] .brand span { color: var(--text); font-size: 11px; }
+  html[data-style="c"] .win-title { font-size: 10.5px; }
+  html[data-style="c"] .panel-foot { display: none; }
+  html[data-style="c"] .ava, html[data-style="c"] .avatar { display: none; }
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -270,6 +302,11 @@
       <button type="button" data-board="pc" aria-pressed="true">2in1 浮窗 1100×733</button>
       <button type="button" data-board="tablet" aria-pressed="false">平板全屏 1400×920</button>
       <button type="button" data-board="both" aria-pressed="false">并排查看</button>
+    </div>
+    <div class="seg" role="group" aria-label="视觉风格">
+      <button type="button" data-style-btn="a" aria-pressed="false">A 贴近现状</button>
+      <button type="button" data-style-btn="b" aria-pressed="true">B Harmony 品牌</button>
+      <button type="button" data-style-btn="c" aria-pressed="false">C 高密度极简</button>
     </div>
     <div class="seg" role="group" aria-label="主题">
       <button type="button" data-theme-btn="dark" aria-pressed="true">深色</button>
@@ -593,6 +630,7 @@
     var stages = Array.prototype.slice.call(document.querySelectorAll('[data-stage]'));
     var boardBtns = Array.prototype.slice.call(document.querySelectorAll('[data-board]'));
     var themeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-theme-btn]'));
+    var styleBtns = Array.prototype.slice.call(document.querySelectorAll('[data-style-btn]'));
     var annoBtn = document.getElementById('annoBtn');
     var fitBtn = document.getElementById('fitBtn');
 
@@ -625,6 +663,12 @@
     }
     themeBtns.forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.themeBtn); }); });
 
+    function setStyle(s) {
+      document.documentElement.dataset.style = s;
+      styleBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.styleBtn === s)); });
+    }
+    styleBtns.forEach(function (b) { b.addEventListener('click', function () { setStyle(b.dataset.styleBtn); }); });
+
     annoBtn.addEventListener('click', function () {
       var on = document.body.classList.toggle('show-anno');
       annoBtn.setAttribute('aria-pressed', String(on));
@@ -636,6 +680,7 @@
     parts.forEach(function (part) {
       if (part === 'both' || part === 'tablet' || part === 'pc') { setBoard(part); }
       if (part === 'light' || part === 'dark') { setTheme(part); }
+      if (part === 'a' || part === 'b' || part === 'c') { setStyle(part); }
     });
     fitAll();
   })();
