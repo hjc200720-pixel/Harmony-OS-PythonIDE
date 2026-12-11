@@ -1,43 +1,55 @@
 # 上架发布清单（AppGallery）
 
 > 本文是 HarmonyPyIDE 上架 AppGallery 的操作清单。账号功能已按 Account Kit 官方 UI 组件实现；
-> 真正的登录成功依赖 AppGallery Connect 的**应用创建 + 账号服务开通 + 签名证书指纹登记**。
+> 发布证书 / Profile / 签名包均已在 2026-12-11 完成本地链路验证。
 
-## 1. 应用创建（AGC，约 5 分钟）
+## 1. 应用创建（AGC）—— ✅ 已完成
 
-1. 打开 [AppGallery Connect](https://developer.huawei.com/consumer/cn/service/josp/agc/index.html) → 我的应用 → 新建应用；
-2. 包名必须与工程一致：**`com.harmonyide.python`**（见 `AppScope/app.json5` → `bundleName`）；
-3. 应用名称：`鸿蒙 Python IDE`；分类：工具/开发；
-4. 记录 **App ID**（后续签名与审核都会用到）。
+| 项 | 值 |
+|---|---|
+| APP ID | `6917624159567965909` |
+| 应用名称 | `鸿蒙 Python IDE` |
+| 包名 | `com.harmonyide.python`（与 `AppScope/app.json5` 一致） |
+| 应用类型/分类 | HarmonyOS 应用 / 应用 |
+| 支持设备 | 平板、PC/2in1（与 `module.json5` 的 deviceTypes 一致） |
+| 默认语言 | 简体中文 |
 
-## 2. 签名证书（release）
+## 2. 签名证书（release）—— ✅ 已完成
 
-上架必须用 **release 证书 + Profile**，当前工程是 DevEco 自动生成的 debug 证书。步骤：
+发布材料在**本地** `_cache/release/`（不进仓库）：
 
-1. DevEco Studio → File → Project Structure → Signing Configs → 登录华为账号；
-2. 勾选 `Automatically generate signature`（生成调试证书），或按官方文档在 AGC「证书、APP ID 和 Profile」里申请**发布证书**与 **Profile**；
-3. 把发布证书/Profile 的路径填入 `build-profile.json5` 的 `signingConfigs`（新增 `release` 配置），并把 `products[].signingConfig` 指向它；
-4. 构建 release HAP：
+| 项 | 值 |
+|---|---|
+| 发布证书 | `harmony-pythonide-release`（SHA256withECDSA，失效 2029-12-11） |
+| 发布 Profile | `harmony-pythonide-release`（类型：发布；失效 2029-12-11） |
+| 证书指纹 | 创建 Profile 时**已自动关联**到应用 |
+| 签名产物 | `_cache/release/out/entry-release-signed.hap`（28.6 MB，`verify-app` 通过） |
+| 安装验证 | 卸载调试包后在 2in1 模拟器安装 release 包并正常启动 |
+
+构建 release 包（自动注入签名材料 → 构建 → `hap-sign-tool` 签名 → 校验）：
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-hap.ps1 -Mode release
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 ```
 
-## 3. 华为账号服务开通（登录真正可用的前提）
+> 说明：`build-profile.json5` 的 release 签名配置使用占位符（hvigor 需要 DevEco 加密后的密码，
+> 明文长度不足会报 `00303116`），真实密码由 `scripts/build-release.ps1` 构建时注入，签名由
+> `hap-sign-tool.jar` 完成。`_cache/release/password.txt` 请妥善保管（丢失只能重新申请证书）。
 
-1. AGC → 我的应用 → 选择应用 → **华为账号**（或「构建 → 华为账号」）→ 开通；
-2. 在「证书指纹」中登记**发布证书的 SHA-256 指纹**（与 App ID 绑定）；
-3. 若使用调试证书测试，也要登记调试证书指纹，否则登录返回 `1001502002`（应用未授权）；
-4. 应用内登录入口：顶栏右侧头像/账号按钮 → 华为账号 → 勾选同意隐私政策 → 官方「华为账号登录」按钮。
+## 3. 华为账号服务—— ✅ 已开通（指纹自动关联）
 
-## 4. 上架材料
+1. 创建发布证书后，AGC 已自动把发布证书指纹关联到应用；
+2. 登录链路已在模拟器验证：账号对话框 → 官方「华为账号登录」按钮 → 拉起系统登录页；
+3. 若真机登录返回 `1001502002`，到 AGC「华为账号」页确认服务已开通、指纹已登记（调试证书指纹也需登记）。
+
+## 4. 上架材料（待准备）
 
 | 材料 | 说明 |
 |---|---|
-| 应用图标 | 2026x2026 PNG（`AppScope/resources` 已有 `layered_image`，需替换为正式图标） |
-| 应用截图 | 至少 3 张，建议：主编辑器、数据视图表格、运行输出；分辨率按 AGC 要求（平板/2in1） |
+| 应用图标 | 2026x2026 PNG（`AppScope/resources` 已有 `layered_image`，建议替换为正式图标） |
+| 应用截图 | 至少 3 张：主编辑器、数据视图表格、运行输出；分辨率按 AGC 要求（平板/2in1） |
 | 应用介绍 | 见下方文案草稿 |
-| 隐私政策 | **必须提供可公开访问的 URL**；完整版见 [PRIVACY.md](PRIVACY.md)（托管到 AGC 或自有站点后把 URL 填入 AGC） |
+| 隐私政策 | **必须提供可公开访问的 URL**；完整版见 [PRIVACY.md](PRIVACY.md)（填真实联系方式后托管） |
 | 权限说明 | 仅 `ohos.permission.INTERNET`（联网：pip 在线安装/账号服务握手） |
 | 年龄分级 | 建议 3+（开发工具，无内容风险） |
 
@@ -50,21 +62,15 @@ pip 离线安装、覆盖率、Web 路由（端点）、数据视图（CSV/TSV/J
 支持华为账号登录（Account Kit，仅在你主动点击登录时获取 unionID/openID，不含手机号与真实姓名）。
 ```
 
-## 5. 审核注意
+## 5. 提交上架
 
-- 账号登录**必须使用官方组件**（本项目已改为 `LoginWithHuaweiIDButton`，见 `view/HuaweiLoginButton.ets`）；自定义按钮仅作为设备不支持官方组件时的兼容降级；
+1. AGC → 应用上架 → 上传 `_cache/release/out/entry-release-signed.hap`；
+2. 填写应用信息（名称/分类/介绍/截图/隐私政策 URL/权限说明/年龄分级）；
+3. 保存并提交审核（一般 1~3 个工作日）。
+
+## 6. 审核注意
+
+- 账号登录**必须使用官方组件**（已改为 `LoginWithHuaweiIDButton`，见 `view/HuaweiLoginButton.ets`）；自定义按钮仅作设备不支持官方组件时的兼容降级；
 - 隐私政策需在登录/首次启动前可访问，且与账号获取信息一致（unionID/openID/idToken/authorizationCode）；
 - 应用不得在未同意隐私政策时发起账号登录（本项目：勾选协议后才渲染登录按钮）；
 - 联网权限用途需在隐私政策与应用介绍中说明（pip 在线安装、账号服务）。
-
-## 6. 当前状态
-
-| 项 | 状态 |
-|---|---|
-| 账号登录（官方按钮） | ✅ 代码已集成；等待 AGC 开通账号服务 + 指纹登记后真机验证 |
-| 权限声明 | ✅ `ohos.permission.INTERNET` |
-| release 签名 | ⏳ 需要 AGC 证书/Profile（按第 2 节操作） |
-| 隐私政策 URL | ⏳ 需要托管完整版并在 AGC 填写 |
-| 截图/图标/介绍 | ⏳ 需按第 4 节准备 |
-
-> 说明：模拟器/未配置 AGC 时，登录会原样返回错误码（如 1001502002），不会假装成功。

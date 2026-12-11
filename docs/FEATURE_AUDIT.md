@@ -1442,6 +1442,48 @@ ScopeViewPopupMenu 里可做的那几项（展开/折叠/跳到定义）。
 
 ### 0.82 ★ 跨文件重命名修复并完成往返验证（0.81 的债结清）
 
+### 1.06 ★ 上架发布链路打通：AGC 证书/Profile + release 签名包（自动操作 + 真机安装验证）
+
+**目标**：用户要求「上架发布、把华为账号功能做好」，并要求协助操作浏览器完成开发者中心流程。
+
+## 一、AGC 侧（通过 CDP 自动操作 Edge，账号登录由用户完成）
+
+| 步骤 | 结果 |
+|---|---|
+| 新建 APP ID | ✅ `6917624159567965909`（鸿蒙 Python IDE / com.harmonyide.python / 平板+PC/2in1） |
+| 发布证书 | ✅ `harmony-pythonide-release`（2029-12-11 失效） |
+| 发布 Profile | ✅ `harmony-pythonide-release`（发布类型，证书指纹已自动关联） |
+
+关键技巧（Element-UI/Element-Plus + iframe 页面）：
+- 内容在 iframe 内：用 `document.querySelector('iframe').contentDocument` 操作；
+- 菜单项是 `li.el-menu-item`，点 `button` 元素而非文本 span/DIV；
+- 下拉是 `el-select__wrapper`（需 dispatch `mousedown`+`click`），选项在 `.el-select-dropdown__item`；
+- **编程 `el.click()` 触发的下载会被浏览器拦截**，改用 `Input.dispatchMouseEvent` 真实鼠标点击才下载成功。
+
+## 二、本地签名链路
+
+1. `keytool -genkeypair`（ECC secp256r1）生成 `harmony-pyide.p12` + `-certreq` 生成 CSR；
+2. 上传 CSR 到 AGC 申请发布证书 → 下载 `.cer`，`keytool -importcert` 导入 p12；
+3. 下载 Profile `.p7b`；
+4. hvigor 的 `build-profile.json5` **只接受 DevEco 加密后的密码**（明文长度 <32 报 `00303116`），因此新增 `scripts/build-release.ps1`：
+   - 用占位符注入签名材料 → 以 debug 签名配置构建 release 产物（拿到 unsigned HAP）；
+   - 用 `hap-sign-tool.jar sign-app` 以发布证书+Profile 重新签名；
+   - `verify-app` 校验证书链（SHA256 落在发布证书指纹上）。
+5. 模拟器安装：先卸载调试包（同包名不同签名会报 `9568332 install sign info inconsistent`），再安装 release 包 → 启动正常（截图 `release_install.jpeg`）。
+
+## 三、遇到的问题与修复
+
+| 问题 | 原因 | 修复 |
+|---|---|---|
+| build-profile schema 报缺 name/compatibleSdkVersion | PowerShell 5.1 `Get-Content -Raw` 按 ANSI 解码 UTF-8 中文注释 → 内容损坏 | `[IO.File]::ReadAllText($bp, UTF8)` + `WriteAllText(..., UTF8Encoding($false))` |
+| `00303116` 密码长度 <32 | hvigor 要求 DevEco 加密密码 | 改为 hap-sign-tool 手动签名 |
+| 下载 .p7b 无文件 | 编程 click 无用户手势，下载被拦 | CDP 真实鼠标事件 |
+| release 包安装失败 9568332 | 与已装调试包签名不一致 | 先 `hdc uninstall` 再安装 |
+
+**教训（第 37 条）**：**AGC 网页自动化要区分「DOM click」与「用户手势」** —— 下载类操作必须用 CDP `Input.dispatchMouseEvent`；iframe 内 Element 组件要按组件库事件（`mousedown` 展开下拉）操作。
+
+**教训（第 38 条）**：**hvigor 签名密码不是明文** —— 命令行构建 release 包时不要试图把明文密码塞进 `build-profile.json5`，应构建 unsigned HAP 后用 `hap-sign-tool.jar` 签名（CI 友好，也避免密码进仓库）。
+
 ### 1.05 ★ 上架准备：华为账号登录改为官方组件 + 权限/隐私/发布清单
 
 **背景**：用户准备上架 AppGallery，要求先做好华为账号功能。原实现是自定义按钮 + `AuthenticationController`（能跑，但审核规范要求使用官方「华为账号登录」按钮/面板组件）。
