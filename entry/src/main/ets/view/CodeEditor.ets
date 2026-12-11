@@ -201,7 +201,7 @@ export struct CodeEditor {
   @State private contentWidth: number = 600;
   /** 编辑器可视宽度（vp，由根 Scroll 的 onAreaChange 记录）*/
   @State private viewportW: number = 0;
-  @State private gutterWidth: number = 56;
+  @State private gutterWidth: number = 68; // 2 位行号时 ≈67.6（PyCharm 实测 67.5dp）
   @State private lineCount: number = 1;
 
   private areaController: TextAreaController = new TextAreaController();
@@ -406,7 +406,11 @@ export struct CodeEditor {
     this.lineCount = result.length;
     this.contentWidth = Math.max(320, maxLength * this.charWidth() + 80);
     const digits: number = `${result.length}`.length;
-    this.gutterWidth = this.showLineNumbers ? 16 + digits * this.charWidth() + 12 : 4;
+    // PyCharm 2026.3 实测（1050×700dp @2x 截图）：编辑岛左缘→代码起始 ≈67.5dp；
+    //   行号右缘距左缘 ≈24.5dp，行号右缘到代码起始 ≈43dp。
+    // 原公式 16 + digits*charW + 12 = 43.6vp，行号到代码的间距偏窄；
+    // 改为 16 + digits*charW + 36 ≈ 67.6vp，与实测对齐（行号宽度同步收窄，见下方 gutterWidth-47）。
+    this.gutterWidth = this.showLineNumbers ? 16 + digits * this.charWidth() + 36 : 4;
     if (resetCursor) {
       this.cursorLine = 1;
       this.cursorColumn = 1;
@@ -1115,7 +1119,9 @@ export struct CodeEditor {
                     .fontFamily(PyFont.mono)
                     .fontColor(this.cursorLine === index + 1 ? this.theme.gutterActiveFg : this.theme.gutterFg)
                     .textAlign(TextAlign.End)
-                    .width(this.gutterWidth - 24)
+                    // 行号右缘 = 4(覆盖率条) + (gutterWidth-47) = gutterWidth-43
+                    // → 距编辑岛左缘 ≈24.5vp（PyCharm 实测），右侧留 43vp 给折叠/断点/灯泡
+                    .width(this.gutterWidth - 47)
                 }
                 // 断点标记（点击切换）；没有断点的当前行显示「意图操作」灯泡（PyCharm 同款）
                 Stack() {
