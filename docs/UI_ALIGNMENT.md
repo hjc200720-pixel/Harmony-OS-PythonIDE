@@ -40,7 +40,7 @@
 | 标签栏首标签内边距 | 编辑岛左缘到首标签图标 ≈14.5 dp | 8 vp | **+6 vp**（≈14） | ✅ |
 | 标签 hover 态 | 未选中标签 hover 有浅底 | 无 | 加 `tabHoverBg` | ✅（代码级） |
 | 小岛间隙 | 5.5 dp | 6 vp | 6 vp（不变） | ✅ |
-| 小岛圆角 | 主题写 arc=20；截图像素拟合约 8~16dp（抗锯齿影响） | 20 vp | 20 vp（未改，存疑） | ⚠️ 待定 |
+| 小岛圆角 | 截图像素拟合约 8~16dp（抗锯齿影响） | 20 vp | **10 vp**（方向稿 A 确认，真机 ui6） | ✅ |
 | 最大化后编辑器视口 | 文字层/当前行高亮铺满编辑区 | 只到内容宽度（1022px，右侧空白点不到） | **铺满 2248px** | ✅ |
 
 ## 3. 改动清单（按文件）
@@ -68,6 +68,7 @@
 | batch2 | 11:46 版 | `ui2_window.*` / `ui2_max_clickright.*` / `ui2_narrow.*` / `ui2_MEASUREMENTS.md` | 顶栏 43.2vp、状态栏 32.1vp、标签栏 40vp、药丸 27.9vp、标题区 42.1vp、缩进 18.95vp、行高 22.1vp、图标 13/13 有图形、最大化视口 2248px 铺满 |
 | batch3/4 | 12:06 版 | `ui3_window.*` / `ui3_twotabs.*` / `ui3_tabs_3x.png` / `ui3_narrow_open.*` / `ui3_narrow_overflow.*` / `ui3_narrow_overflow_menu.*` / `ui3_light_window.*` | 窄窗（1216px≈640vp）展开菜单：只见「文件/编辑/»」，`»` 弹层列出其余 9 项且可展开；树选中行灰色；选中标签有 ×、未选中无 ×；浅色主题下竖条为浅色图标 |
 | batch5 | 12-06 16:09 版 | `ui5_window.*` / `ui5_max.*` / `ui5_hamburger.*` | 顶部面包屑默认消失（dump 无顶部路径行、代码行 1 紧接标签栏）；状态栏右侧无「示例工程」、左侧带图标；工具窗标题栏动作图标默认隐藏；☰ 展开 11 个标题正常 |
+| batch6（A 方向） | 12-11 11:41 版 | `ui6_clean.*` / `ui6_radius_before_after.png` | 岛屿圆角 20→10（真机对比图：面板左上角明显收紧，更贴近 PyCharm 实测 8~16dp） |
 | PyCharm 参照 | — | `_cache/uiref/ref_1050dp.png` / `ref_1400dp.png` / `crops/` / `MEASUREMENTS.md`；图标映射 → [ICON_MAP.md](ICON_MAP.md) | 测量原始数据与图标映射 |
 
 > 说明：batch3/4 的采集在 device-ui 子代理被中途停止时完成，**证据文件已全部落盘并由 Lead 直接复核**（树选中色采样 (56,57,62)≈#33353B、标签药丸/关闭按钮截图、窄窗溢出 dump、浅色主题截图）。

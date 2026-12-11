@@ -13,10 +13,10 @@
 export const UI_FONT_SIZE: number = 12;
 export const SMALL_FONT_SIZE: number = 11;
 
-// 圆角/间隙来源：主题 Islands Dark 的 Island 段（你的配置没有紧凑模式 → 用普通档）
-//   Island.arc = 20、Island.borderWidth = 6、Island.borderColor = tool-window-bg(#191A1C)
-//   弹层/对话框弧：主题里另一段 arc = 12
-export const ISLAND_ARC: number = 20;
+// 圆角/间隙来源：PyCharm 2026.3 实机像素拟合（截图像素拟合约 8~16dp，抗锯齿会放大观感）。
+// 界面方向稿 A（贴近现状）确认把圆角收紧到 10：比原来的 20 更接近 PyCharm 实测，
+// 同时保持岛屿的柔和感；弹层/对话框弧保持 12。
+export const ISLAND_ARC: number = 10;
 export const ISLAND_GAP: number = 6;
 export const POPUP_ARC: number = 12;
 export const ISLAND_BORDER: string = '#191A1C';
@@ -39,8 +39,8 @@ export class PyTheme {
   invalid: string = '#FF5B5B';       // 非法/错误标记
 
   // ── 编辑器 ───────────────────────────────────────────────
-  /** 小岛圆角（主题 Island.arc = 20） */
-  islandArc: number = 20;
+  /** 小岛圆角：10（方向稿 A；PyCharm 2026.3 实测拟合 8~16dp，原 20 偏大） */
+  islandArc: number = 10;
   /** 小岛之间的间隙（主题 Island.borderWidth = 6） */
   islandGap: number = 6;
   /** 弹层/对话框圆角（主题 arc = 12） */
