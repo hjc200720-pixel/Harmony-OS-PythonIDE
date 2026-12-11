@@ -1,0 +1,644 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HarmonyPyIDE · 界面方向稿 v2</title>
+<script src="https://registry.npmmirror.com/@tailwindcss/browser/4.3.3/files/dist/index.global.js"></script>
+<style>
+  :root {
+    color-scheme: dark;
+    --page: #0a0b0e;
+    --page-2: #101216;
+    --frame: #24262b;
+    --frame-2: #2a2c32;
+    --panel: #1a1c21;
+    --panel-2: #202228;
+    --editor: #191a1c;
+    --line: #2c2f36;
+    --line-2: #23252b;
+    --text: #d5d7dd;
+    --text-2: #9fa2a8;
+    --text-3: #6c707e;
+    --accent: #4d7cff;
+    --accent-2: #8b5cf6;
+    --sel: #233558;
+    --sel-border: #2e4d89;
+    --hl: #21242b;
+    --green: #4cc38a;
+    --amber: #e0b35c;
+    --red: #e06c75;
+    --cyan: #56b6c2;
+    --kw: #cf8ef4;
+    --fn: #8ab4f8;
+    --str: #7ec699;
+    --num: #e2b55a;
+    --cmt: #6c707e;
+    --tree-sel: #33353b;
+    --hover-soft: rgba(255,255,255,.055);
+    --ui: -apple-system, "HarmonyOS Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+    --mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, "Courier New", monospace;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+    --page: #e7e9ee;
+    --page-2: #eef0f4;
+    --frame: #f4f5f7;
+    --frame-2: #eceef2;
+    --panel: #ffffff;
+    --panel-2: #f1f3f6;
+    --editor: #ffffff;
+    --line: #dfe3e9;
+    --line-2: #e8ebf0;
+    --text: #1f2024;
+    --text-2: #5f6368;
+    --text-3: #8a8f98;
+    --accent: #3574f0;
+    --accent-2: #7c4dff;
+    --sel: #d7e4ff;
+    --sel-border: #3574f0;
+    --hl: #f1f3f8;
+    --green: #2e9e67;
+    --amber: #b07a1d;
+    --red: #c94c56;
+    --cyan: #0e7c8c;
+    --kw: #8a3ffc;
+    --fn: #2f5fd0;
+    --str: #2e9e67;
+    --num: #b07a1d;
+    --cmt: #8a8f98;
+    --tree-sel: #d7e4ff;
+    --hover-soft: rgba(15,23,42,.06);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    font-family: var(--ui);
+    background:
+      radial-gradient(1200px 600px at 12% -8%, rgba(77,124,255,.18), transparent 60%),
+      radial-gradient(900px 500px at 92% 4%, rgba(139,92,246,.14), transparent 55%),
+      linear-gradient(180deg, var(--page-2), var(--page) 40%);
+    color: var(--text);
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1500px; margin: 0 auto; padding: 34px 28px 60px; }
+  .kicker { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--text-2); }
+  h1 { font-size: 26px; line-height: 1.25; margin: 10px 0 8px; letter-spacing: -.01em; }
+  .lede { color: var(--text-2); font-size: 13.5px; line-height: 1.75; max-width: 880px; margin: 0 0 18px; }
+  .lede b { color: var(--text); font-weight: 600; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 10px; }
+  .seg { display: inline-flex; background: color-mix(in srgb, var(--panel) 70%, transparent); border: 1px solid var(--line); border-radius: 9px; padding: 3px; }
+  .seg button { appearance: none; border: 0; background: transparent; color: var(--text-2); font: inherit; font-size: 12px; padding: 6px 12px; border-radius: 6px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--panel-2); color: var(--text); box-shadow: 0 0 0 1px var(--line) inset; }
+  .ghost { appearance: none; border: 1px solid var(--line); background: var(--panel); color: var(--text-2); font: inherit; font-size: 12px; padding: 7px 12px; border-radius: 9px; cursor: pointer; }
+  .ghost:hover { color: var(--text); }
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; color: var(--text-3); font-size: 11.5px; margin: 4px 0 26px; }
+  .legend code { font-family: var(--mono); color: var(--text-2); }
+  .stage-wrap { position: relative; margin: 0 0 46px; }
+  .stage-cap { display: flex; align-items: baseline; gap: 10px; margin: 0 0 12px; }
+  .stage-cap h2 { font-size: 14px; margin: 0; font-weight: 600; letter-spacing: .01em; }
+  .stage-cap span { color: var(--text-3); font-size: 11.5px; }
+  .stage-holder { position: relative; }
+  .stage { transform-origin: top left; }
+  .win {
+    display: flex; flex-direction: column; height: 100%; overflow: hidden; position: relative;
+    background: var(--frame); border: 1px solid var(--line); border-radius: 14px;
+    box-shadow: 0 40px 90px rgba(0,0,0,.55), 0 4px 14px rgba(0,0,0,.4);
+  }
+  .titlebar { height: 36px; flex: none; display: flex; align-items: center; gap: 10px; padding: 0 12px;
+    background: linear-gradient(180deg, var(--frame-2), var(--frame)); border-bottom: 1px solid var(--line-2); }
+  .lights { display: flex; gap: 6px; }
+  .light { width: 10px; height: 10px; border-radius: 999px; background: #3a3d45; }
+  .win-title { flex: 1; text-align: center; font-size: 11.5px; color: var(--text-2); }
+  .winctl { display: flex; gap: 14px; color: var(--text-3); font-size: 13px; }
+  .winctl span { width: 12px; text-align: center; }
+  .topbar { height: 43px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 10px;
+    background: var(--frame); border-bottom: 1px solid var(--line); }
+  .brand { width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex: none;
+    background: linear-gradient(135deg, #3d6bff, #8b5cf6); box-shadow: 0 2px 8px rgba(77,124,255,.35); }
+  .brand span { font-size: 12px; font-weight: 700; color: #fff; }
+  .iconbtn { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; color: var(--text-2); flex: none; }
+  .iconbtn:hover { background: var(--hover-soft); color: var(--text); }
+  .chip { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 7px; font-size: 12px; color: var(--text); background: transparent; }
+  .chip:hover { background: var(--hover-soft); }
+  .chip.dim { color: var(--text-2); }
+  .grow { flex: 1; }
+  .divider { width: 1px; height: 18px; background: var(--line); margin: 0 4px; flex: none; }
+  .runpill { height: 28px; display: inline-flex; align-items: center; gap: 7px; padding: 0 11px 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; color: #fff;
+    background: linear-gradient(135deg, #3d6bff, #7c5cff); box-shadow: 0 4px 14px rgba(77,124,255,.35); }
+  .stopsq { width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; color: var(--red); border: 1px solid color-mix(in srgb, var(--red) 45%, transparent); }
+  .avatar { width: 24px; height: 24px; border-radius: 999px; background: linear-gradient(135deg,#f7b267,#e06c75); flex: none; }
+  .body { flex: 1; min-height: 0; display: flex; background: var(--frame); }
+  .stripe { width: 59px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 4px; border-right: 1px solid var(--line-2); }
+  .stripe-r { border-right: 0; border-left: 1px solid var(--line-2); }
+  .sitem { width: 42px; height: 38px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: var(--text-2); font-size: 8.5px; position: relative; flex: none; cursor: default; }
+  .sitem:hover { background: var(--hover-soft); color: var(--text); }
+  .sitem.active { background: var(--panel-2); color: var(--text); }
+  .sitem.active::before { content: ""; position: absolute; left: -9px; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--accent); }
+  .sitem iconify-icon { font-size: 17px; }
+  .spacer { flex: 1; }
+  .panel { width: 330px; flex: none; margin: 6px 0 6px 6px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .panel-h { height: 42px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 14px 0 16px; font-size: 12px; color: var(--text); border-bottom: 1px solid var(--line-2); }
+  .panel-h .ph { font-weight: 600; }
+  .panel-h .ph-icons { margin-left: auto; display: flex; gap: 2px; opacity: .0; transition: opacity .15s; }
+  .panel:hover .ph-icons { opacity: 1; }
+  .tree { padding: 4px 0 8px; overflow: hidden; font-size: 12px; }
+  .trow { height: 24px; display: flex; align-items: center; gap: 6px; padding-right: 10px; color: var(--text); position: relative; white-space: nowrap; }
+  .trow .indent { width: calc(var(--d) * 19px); flex: none; }
+  .trow:hover { background: var(--hover-soft); }
+  .trow.sel { background: var(--tree-sel); }
+  .trow.sel:hover { background: color-mix(in srgb, var(--tree-sel) 85%, var(--text) 4%); }
+  .trow.muted { color: var(--text-2); }
+  .trow iconify-icon { font-size: 14px; flex: none; }
+  .trow .chev { font-size: 11px; color: var(--text-3); width: 12px; text-align: center; flex: none; }
+  .trow .path { color: var(--text-3); font-family: var(--mono); font-size: 10px; margin-left: 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .ficon { width: 14px; height: 14px; flex: none; border-radius: 3px; display: grid; place-items: center; font-size: 8px; font-weight: 700; color: #0b0b0c; }
+  .f-py { background: linear-gradient(150deg,#ffd43b,#4b8bbe); }
+  .f-csv { background: #4cc38a; }
+  .f-json { background: #e0b35c; }
+  .f-md { background: #8ab4f8; }
+  .f-img { background: #c58af9; }
+  .f-dir { background: #6c8cff; }
+  .editor { flex: 1; min-width: 0; margin: 6px; display: flex; flex-direction: column; background: var(--editor); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .tabs { height: 40px; flex: none; display: flex; align-items: flex-end; gap: 2px; padding: 0 6px; border-bottom: 1px solid var(--line); }
+  .tab { height: 28px; display: inline-flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 6px; font-size: 12px; color: var(--text-2); margin-bottom: 4px; white-space: nowrap; }
+  .tab.active { background: var(--sel); border: 1px solid var(--sel-border); color: var(--text); }
+  .tab iconify-icon { font-size: 13px; }
+  .tab .close { color: var(--text-3); font-size: 12px; margin-left: 2px; }
+  .code { flex: 1; min-height: 0; display: flex; font-family: var(--mono); font-size: 13px; line-height: 22px; overflow: hidden; }
+  .gutter { width: 44px; flex: none; padding-top: 8px; text-align: right; padding-right: 9px; color: var(--text-3); font-size: 12px; border-right: 1px solid var(--line); user-select: none; }
+  .gutter div { height: var(--lh, 22px); line-height: var(--lh, 22px); }
+  .lines { flex: 1; padding-top: 8px; overflow: hidden; }
+  .ln { height: var(--lh, 22px); line-height: var(--lh, 22px); white-space: pre; }
+  .ln.hl { background: var(--hl); }
+  .ln .fold { width: 14px; display: inline-block; color: var(--text-3); font-size: 9px; }
+  .ln .bp { width: 6px; height: 6px; border-radius: 999px; background: var(--red); display: inline-block; vertical-align: 1px; margin-right: 6px; }
+  .kw { color: var(--kw); } .fn { color: var(--fn); } .str { color: var(--str); } .num { color: var(--num); } .cmt { color: var(--cmt); font-style: italic; } .op { color: var(--text-2); }
+  .statusbar { height: 32px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 8px; font-size: 11.5px; color: var(--text-2); border-top: 1px solid var(--line); background: var(--frame); }
+  .sb-l, .sb-r { display: flex; align-items: center; gap: 2px; min-width: 0; }
+  .sb-item { height: 24px; display: inline-flex; align-items: center; gap: 5px; padding: 0 8px; border-radius: 4px; white-space: nowrap; }
+  .sb-item:hover { background: var(--hover-soft); color: var(--text); }
+  .sb-l .name { color: var(--text); }
+  .sb-msg { color: var(--text-3); margin-left: 6px; overflow: hidden; text-overflow: ellipsis; }
+  .anno { display: none; position: absolute; z-index: 50; font-family: var(--mono); font-size: 10px; line-height: 1; color: #0b0b0c; background: #ffd166; padding: 3px 5px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.35); white-space: nowrap; }
+  body.show-anno .anno { display: inline-flex; }
+  .anno::before { content: ""; position: absolute; left: -5px; top: 50%; width: 5px; height: 1px; background: #ffd166; }
+  .stage { position: relative; }
+  /* tablet variant knobs */
+  .tablet .stripe { width: 64px; }
+  .tablet .panel { width: 360px; }
+  .tablet .titlebar { height: 40px; }
+  .tablet .topbar { height: 48px; padding: 0 14px; }
+  .tablet .tabs { height: 44px; }
+  .tablet .statusbar { height: 36px; font-size: 12px; }
+  .tablet .code { --lh: 24px; }
+  .tablet .stripe-r { border-left: 1px solid var(--line-2); }
+  .rp { width: 330px; flex: none; margin: 6px 6px 6px 0; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+  .rp-h { height: 42px; flex: none; display: flex; align-items: center; gap: 7px; padding: 0 12px 0 14px; font-size: 12px; border-bottom: 1px solid var(--line-2); }
+  .rp-h .badge { margin-left: auto; font-size: 10px; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); padding: 2px 6px; border-radius: 999px; }
+  .chat { padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+  .msg-u { align-self: flex-end; max-width: 85%; background: var(--sel); border: 1px solid var(--sel-border); color: var(--text); font-size: 12px; line-height: 1.6; padding: 8px 10px; border-radius: 10px 10px 3px 10px; }
+  .msg-a { font-size: 12px; line-height: 1.65; color: var(--text); }
+  .diff { margin-top: 8px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--editor); font-family: var(--mono); font-size: 11.5px; }
+  .diff .dh { padding: 6px 9px; border-bottom: 1px solid var(--line); color: var(--text-2); display: flex; gap: 6px; align-items: center; }
+  .diff .dl { padding: 3px 9px; white-space: pre; }
+  .diff .add { background: color-mix(in srgb, var(--green) 14%, transparent); color: var(--green); }
+  .diff .del { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); }
+  .diff .ctx { color: var(--text-2); }
+  .chat-actions { display: flex; gap: 8px; margin-top: 10px; }
+  .btn { font: inherit; font-size: 11.5px; padding: 5px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--panel-2); color: var(--text); }
+  .btn.primary { background: linear-gradient(135deg,#3d6bff,#7c5cff); border-color: transparent; color: #fff; font-weight: 600; }
+  .composer { margin-top: auto; padding: 10px 12px 12px; border-top: 1px solid var(--line-2); }
+  .composer .box { border: 1px solid var(--line); background: var(--editor); border-radius: 9px; padding: 9px 10px; font-size: 12px; color: var(--text-3); display: flex; justify-content: space-between; align-items: center; }
+  .console { flex: none; height: 236px; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--panel); }
+  .console-h { height: 38px; flex: none; display: flex; align-items: center; gap: 4px; padding: 0 10px; border-bottom: 1px solid var(--line-2); font-size: 12px; }
+  .ctab { height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border-radius: 6px; color: var(--text-2); }
+  .ctab.on { background: var(--panel-2); color: var(--text); }
+  .console-b { flex: 1; padding: 8px 12px; font-family: var(--mono); font-size: 12px; line-height: 19px; color: var(--text-2); overflow: hidden; }
+  .console-b .cmd { color: var(--text); }
+  .console-b .ok { color: var(--green); }
+  .console-b .warn { color: var(--amber); }
+  .mini { font-family: var(--mono); font-size: 10px; color: var(--text-3); }
+  .panel-foot { padding: 6px 10px; border-top: 1px solid var(--line-2); display: flex; gap: 8px; align-items: center; font-size: 10.5px; color: var(--text-3); }
+  .stage-note { margin: 10px 0 0; font-size: 11.5px; color: var(--text-3); }
+  @media (max-width: 720px) { .wrap { padding: 22px 14px 40px; } h1 { font-size: 21px; } }
+</style>
+<script>
+  (() => {
+    if (window.fixedLucideReady) return;
+    window.fixedLucideReady = (async () => {
+      const response = await fetch('https://registry.npmmirror.com/@iconify-json/lucide/1.2.147/files/icons.json');
+      if (!response.ok) throw new Error('Icon data unavailable');
+      const collection = await response.json();
+      if (collection.prefix !== 'lucide' || !collection.icons) throw new Error('Invalid icon data');
+      if (customElements.get('iconify-icon')) throw new Error('Reuse the existing icon integration');
+      window.IconifyPreload = [{ ...collection, provider: 'fixed' }];
+      await new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://registry.npmmirror.com/iconify-icon/3.0.4/files/dist/iconify-icon.min.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('Icon component unavailable'));
+        document.head.append(script);
+      });
+      const component = customElements.get('iconify-icon');
+      if (!component?.iconLoaded('@fixed:lucide:house')) throw new Error('Icon data was not registered');
+      document.documentElement.dataset.icons = 'ready';
+      return component;
+    })();
+    window.fixedLucideReady.catch((error) => {
+      document.documentElement.dataset.icons = 'unavailable';
+      console.error(error);
+    });
+  })();
+</script>
+<style>
+  iconify-icon { display: inline-block; width: 1em; height: 1em; flex-shrink: 0; vertical-align: -0.12em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="kicker">HarmonyPyIDE · UI direction v2</div>
+  <h1>鸿蒙 Python IDE · 界面方向稿 v2</h1>
+  <p class="lede">
+    在 <b>PyCharm 2026.3 实机对齐</b>的成果（43 顶栏 / 32 状态栏 / 59 竖条 / 40 标签栏与 28 药丸 / 42 工具窗标题 / 19 树缩进 / 22 行高）之上，
+    引入 <b>HarmonyOS 原生气质</b>：岛屿化面板、品牌蓝紫渐变只用于品牌与主操作、状态色承担语义、AI 助手成为一等公民。
+    目标场景：2in1 浮窗（1100×733）与平板全屏（2800×1840，按 1400×920 展示）。
+  </p>
+  <div class="toolbar">
+    <div class="seg" role="group" aria-label="画板">
+      <button type="button" data-board="pc" aria-pressed="true">2in1 浮窗 1100×733</button>
+      <button type="button" data-board="tablet" aria-pressed="false">平板全屏 1400×920</button>
+      <button type="button" data-board="both" aria-pressed="false">并排查看</button>
+    </div>
+    <div class="seg" role="group" aria-label="主题">
+      <button type="button" data-theme-btn="dark" aria-pressed="true">深色</button>
+      <button type="button" data-theme-btn="light" aria-pressed="false">浅色</button>
+    </div>
+    <button class="ghost" type="button" id="annoBtn" aria-pressed="false">显示尺寸标注</button>
+    <button class="ghost" type="button" id="fitBtn">适配窗口</button>
+  </div>
+  <div class="legend">
+    <span>关键尺寸：<code>顶栏 43</code> <code>状态栏 32</code> <code>竖条 59</code> <code>标签栏 40 / 药丸 28</code> <code>工具窗标题 42</code> <code>树行 24 / 缩进 19</code> <code>行高 22 / 字号 13</code></span>
+  </div>
+
+  <!-- ============ PC 浮窗 ============ -->
+  <section class="stage-wrap" data-stage="pc">
+    <div class="stage-cap"><h2>2in1 浮窗 · 编写态</h2><span>1100 × 733 vp · 深色</span></div>
+    <div class="stage-holder"><div class="stage" style="width:1100px;height:733px">
+      <div class="win">
+        <div class="titlebar">
+          <div class="lights"><i class="light"></i><i class="light"></i><i class="light"></i></div>
+          <div class="win-title">Python IDE — 示例工程</div>
+          <div class="winctl"><span>—</span><span>▢</span><span>✕</span></div>
+        </div>
+        <div class="topbar">
+          <div class="brand"><span>Py</span></div>
+          <div class="iconbtn"><iconify-icon icon="@fixed:lucide:menu"></iconify-icon></div>
+          <div class="chip"><iconify-icon icon="@fixed:lucide:folder-closed"></iconify-icon> 示例工程 <iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon></div>
+          <div class="chip dim"><iconify-icon icon="@fixed:lucide:git-branch"></iconify-icon> 版本控制 <iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon></div>
+          <div class="grow"></div>
+          <div class="chip dim">当前文件 <iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon></div>
+          <div class="runpill"><iconify-icon icon="@fixed:lucide:play"></iconify-icon> 运行</div>
+          <div class="stopsq"><iconify-icon icon="@fixed:lucide:square"></iconify-icon></div>
+          <div class="iconbtn"><iconify-icon icon="@fixed:lucide:ellipsis"></iconify-icon></div>
+          <div class="divider"></div>
+          <div class="iconbtn"><iconify-icon icon="@fixed:lucide:search"></iconify-icon></div>
+          <div class="iconbtn"><iconify-icon icon="@fixed:lucide:settings"></iconify-icon></div>
+          <div class="avatar"></div>
+          <div class="anno" style="top:46px;left:8px">顶栏 43</div>
+        </div>
+        <div class="body">
+          <div class="stripe">
+            <div class="sitem active"><iconify-icon icon="@fixed:lucide:folder"></iconify-icon>项目</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:graduation-cap"></iconify-icon>学习</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:layout-grid"></iconify-icon>结构</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:bookmark"></iconify-icon>书签</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:ellipsis"></iconify-icon></div>
+            <div class="spacer"></div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:settings"></iconify-icon></div>
+            <div class="anno" style="top:8px;left:2px">竖条 59</div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="ph">项目</span><iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon>
+              <div class="ph-icons">
+                <div class="iconbtn" style="width:24px;height:24px"><iconify-icon icon="@fixed:lucide:plus"></iconify-icon></div>
+                <div class="iconbtn" style="width:24px;height:24px"><iconify-icon icon="@fixed:lucide:ellipsis-vertical"></iconify-icon></div>
+              </div>
+              <div class="anno" style="top:-2px;left:150px">标题区 42</div>
+            </div>
+            <div class="tree">
+              <div class="trow" style="--d:0"><span class="chev">⌄</span><iconify-icon icon="@fixed:lucide:chevron-down" style="font-size:11px;color:var(--text-3)"></iconify-icon><span class="ficon f-dir">◈</span>示例工程 <span class="path">/data/…/PyProjects/示例工程</span></div>
+              <div class="trow" style="--d:1"><span class="indent"></span><span class="chev">›</span><span class="ficon f-dir">▸</span>demo_pkg</div>
+              <div class="trow" style="--d:1"><span class="indent"></span><span class="chev"></span><span class="ficon f-csv">C</span>data_sample.csv</div>
+              <div class="trow" style="--d:1"><span class="indent"></span><span class="chev"></span><span class="ficon f-json">{ }</span>data_sample.json</div>
+              <div class="trow sel" style="--d:1"><span class="indent"></span><span class="chev"></span><span class="ficon f-py">Py</span>main.py</div>
+              <div class="trow" style="--d:1"><span class="indent"></span><span class="chev"></span><span class="ficon f-md">M</span>README.md</div>
+              <div class="trow" style="--d:1"><span class="indent"></span><span class="chev"></span><span class="ficon f-py">Py</span>utils.py</div>
+              <div class="trow" style="--d:1"><span class="indent"></span><span class="chev"></span><span class="ficon f-img">▣</span>关系图.png</div>
+              <div class="trow muted" style="--d:1"><span class="indent"></span><span class="chev">›</span><iconify-icon icon="@fixed:lucide:library"></iconify-icon>外部库</div>
+              <div class="trow muted" style="--d:1"><span class="indent"></span><span class="chev">›</span><iconify-icon icon="@fixed:lucide:terminal"></iconify-icon>临时文件和控制台</div>
+              <div class="anno" style="top:236px;left:130px">树行 24 · 缩进 19</div>
+            </div>
+          </div>
+          <div class="editor">
+            <div class="tabs">
+              <div class="tab active"><span class="ficon f-py">Py</span>main.py<span class="close">✕</span></div>
+              <div class="tab"><span class="ficon f-py">Py</span>utils.py</div>
+              <div class="anno" style="top:0px;left:300px">标签栏 40 · 药丸 28</div>
+            </div>
+            <div class="code">
+              <div class="gutter">
+                <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div>12</div><div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div><div>20</div><div>21</div><div>22</div><div>23</div><div>24</div><div>25</div>
+              </div>
+              <div class="lines">
+                <div class="ln"><span class="fold"></span><span class="str">"""鸿蒙 Python IDE 示例工程。"""</span></div>
+                <div class="ln"><span class="fold"></span><span class="cmt"># sample-v4</span></div>
+                <div class="ln"><span class="fold"></span><span class="kw">import</span> <span class="fn">sys</span></div>
+                <div class="ln"><span class="fold"></span><span class="kw">import</span> <span class="fn">platform</span></div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span><span class="kw">import</span> utils</div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span><span class="kw">def</span> <span class="fn">greet</span>(name: str) -&gt; str:</div>
+                <div class="ln"><span class="fold"></span>    <span class="kw">return</span> <span class="str">f"你好，{name}!"</span></div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span><span class="cmt"># TODO: 演示用待办 —— 会被 TODO 工具窗列出（点击可跳转到本行）</span></div>
+                <div class="ln hl"><span class="fold"></span><span class="kw">def</span> <span class="fn">main</span>() -&gt; <span class="kw">None</span>:</div>
+                <div class="ln"><span class="fold"></span>    <span class="fn">print</span>(<span class="fn">greet</span>(<span class="str">"鸿蒙"</span>))</div>
+                <div class="ln"><span class="fold"></span>    <span class="fn">print</span>(<span class="str">"Python :"</span>, sys.version.split()[<span class="num">0</span>])</div>
+                <div class="ln"><span class="bp"></span>    <span class="fn">print</span>(<span class="str">"平台  :"</span>, sys.platform, platform.machine())</div>
+                <div class="ln"><span class="fold"></span>    <span class="fn">print</span>(<span class="str">"演示计算:"</span>, <span class="fn">sum</span>(i * i <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">11</span>)))</div>
+                <div class="ln"><span class="fold"></span>    <span class="fn">print</span>(<span class="str">"斐波那契:"</span>, utils.fib(<span class="num">8</span>))</div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span><span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:</div>
+                <div class="ln"><span class="fold"></span>    <span class="fn">main</span>()</div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="ln"><span class="fold"></span></div>
+                <div class="anno" style="top:70px;left:16px">行高 22 · 字号 13</div>
+              </div>
+            </div>
+          </div>
+          <div class="stripe stripe-r">
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:bell"></iconify-icon>通知</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:sparkles"></iconify-icon>AI</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:database"></iconify-icon>数据库</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:hammer"></iconify-icon>Gradle</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:package"></iconify-icon>Maven</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:chart-line"></iconify-icon>绘图</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:layers"></iconify-icon>软件包</div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:terminal"></iconify-icon>控制台</div>
+            <div class="spacer"></div>
+            <div class="sitem"><iconify-icon icon="@fixed:lucide:circle-help"></iconify-icon></div>
+          </div>
+        </div>
+        <div class="statusbar">
+          <div class="sb-l">
+            <span class="sb-item"><iconify-icon icon="@fixed:lucide:folder"></iconify-icon> 示例工程</span>
+            <span class="sb-item"><iconify-icon icon="@fixed:lucide:chevron-right" style="font-size:11px"></iconify-icon></span>
+            <span class="sb-item"><span class="ficon f-py" style="width:13px;height:13px;font-size:7px">Py</span> <span class="name">main.py</span></span>
+            <span class="sb-msg">Python 运行时已就绪</span>
+          </div>
+          <div class="grow"></div>
+          <div class="sb-r">
+            <span class="sb-item">25:1</span>
+            <span class="sb-item">LF</span>
+            <span class="sb-item">UTF-8</span>
+            <span class="sb-item">4 个空格</span>
+            <span class="sb-item">类型: Python</span>
+            <span class="sb-item">内嵌 [3.12.10]</span>
+          </div>
+          <div class="anno" style="top:-14px;left:470px">状态栏 32</div>
+        </div>
+      </div>
+    </div></div>
+    <p class="stage-note">要点：主操作只有一个——蓝紫渐变的「运行」；其余操作降为图标；AI/数据库/绘图/软件包等竖条与 PyCharm 语义一致，但换用线面混合图标。</p>
+  </section>
+
+  <!-- ============ 平板全屏 ============ -->
+  <section class="stage-wrap" data-stage="tablet">
+    <div class="stage-cap"><h2>平板全屏 · 运行 + AI 态</h2><span>1400 × 920（等比 2800 × 1840）· 深色</span></div>
+    <div class="stage-holder"><div class="stage tablet" style="width:1400px;height:920px">
+      <div class="win">
+        <div class="titlebar">
+          <div class="lights"><i class="light"></i><i class="light"></i><i class="light"></i></div>
+          <div class="win-title">Python IDE — 示例工程 · main.py</div>
+          <div class="winctl"><span>—</span><span>▢</span><span>✕</span></div>
+        </div>
+        <div class="topbar">
+          <div class="brand" style="width:24px;height:24px;border-radius:7px"><span style="font-size:13px">Py</span></div>
+          <div class="iconbtn"><iconify-icon icon="@fixed:lucide:menu"></iconify-icon></div>
+          <div class="chip" style="font-size:13px"><iconify-icon icon="@fixed:lucide:folder-closed"></iconify-icon> 示例工程 <iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon></div>
+          <div class="chip dim" style="font-size:13px"><iconify-icon icon="@fixed:lucide:git-branch"></iconify-icon> 版本控制 <iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon></div>
+          <div class="grow"></div>
+          <div class="chip dim" style="font-size:13px">当前文件 <iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon></div>
+          <div class="runpill" style="height:32px;font-size:13px;padding:0 14px 0 11px"><iconify-icon icon="@fixed:lucide:play"></iconify-icon> 运行 main.py</div>
+          <div class="stopsq" style="width:32px;height:32px"><iconify-icon icon="@fixed:lucide:square"></iconify-icon></div>
+          <div class="divider"></div>
+          <div class="iconbtn"><iconify-icon icon="@fixed:lucide:search"></iconify-icon></div>
+          <div class="iconbtn"><iconify-icon icon="@fixed:lucide:settings"></iconify-icon></div>
+          <div class="avatar" style="width:26px;height:26px"></div>
+        </div>
+        <div class="body">
+          <div class="stripe">
+            <div class="sitem active" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:folder"></iconify-icon>项目</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:graduation-cap"></iconify-icon>学习</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:layout-grid"></iconify-icon>结构</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:bookmark"></iconify-icon>书签</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:ellipsis"></iconify-icon></div>
+          </div>
+          <div class="panel">
+            <div class="panel-h"><span class="ph" style="font-size:13px">项目</span><iconify-icon icon="@fixed:lucide:chevron-down"></iconify-icon>
+              <div class="ph-icons">
+                <div class="iconbtn" style="width:24px;height:24px"><iconify-icon icon="@fixed:lucide:plus"></iconify-icon></div>
+                <div class="iconbtn" style="width:24px;height:24px"><iconify-icon icon="@fixed:lucide:ellipsis-vertical"></iconify-icon></div>
+              </div>
+            </div>
+            <div class="tree" style="font-size:13px">
+              <div class="trow" style="--d:0;height:26px"><span class="chev">⌄</span><span class="ficon f-dir">◈</span>示例工程 <span class="path">/data/…/示例工程</span></div>
+              <div class="trow" style="--d:1;height:26px"><span class="indent"></span><span class="chev">›</span><span class="ficon f-dir">▸</span>demo_pkg</div>
+              <div class="trow" style="--d:1;height:26px"><span class="indent"></span><span class="chev"></span><span class="ficon f-csv">C</span>data_sample.csv</div>
+              <div class="trow" style="--d:1;height:26px"><span class="indent"></span><span class="chev"></span><span class="ficon f-json">{ }</span>data_sample.json</div>
+              <div class="trow sel" style="--d:1;height:26px"><span class="indent"></span><span class="chev"></span><span class="ficon f-py">Py</span>main.py</div>
+              <div class="trow" style="--d:1;height:26px"><span class="indent"></span><span class="chev"></span><span class="ficon f-md">M</span>README.md</div>
+              <div class="trow" style="--d:1;height:26px"><span class="indent"></span><span class="chev"></span><span class="ficon f-py">Py</span>utils.py</div>
+              <div class="trow" style="--d:1;height:26px"><span class="indent"></span><span class="chev"></span><span class="ficon f-img">▣</span>关系图.png</div>
+              <div class="trow muted" style="--d:1;height:26px"><span class="indent"></span><span class="chev">›</span><iconify-icon icon="@fixed:lucide:library"></iconify-icon>外部库</div>
+              <div class="trow muted" style="--d:1;height:26px"><span class="indent"></span><span class="chev">›</span><iconify-icon icon="@fixed:lucide:terminal"></iconify-icon>临时文件和控制台</div>
+            </div>
+            <div class="panel-foot"><iconify-icon icon="@fixed:lucide:git-branch"></iconify-icon> main · 无未提交修改</div>
+          </div>
+          <div class="editor">
+            <div class="tabs">
+              <div class="tab active" style="height:30px;font-size:13px"><span class="ficon f-py">Py</span>main.py<span class="close">✕</span></div>
+              <div class="tab" style="height:30px;font-size:13px"><span class="ficon f-py">Py</span>utils.py</div>
+              <div class="tab" style="height:30px;font-size:13px"><span class="ficon f-csv">C</span>data_sample.csv</div>
+            </div>
+            <div class="code" style="font-size:14px;line-height:24px">
+              <div class="gutter" style="width:48px">
+                <div>1</div><div>2</div><div>3</div><div>4</div><div>5</div><div>6</div><div>7</div><div>8</div><div>9</div><div>10</div><div>11</div><div>12</div><div>13</div><div>14</div><div>15</div><div>16</div><div>17</div><div>18</div><div>19</div><div>20</div><div>21</div><div>22</div><div>23</div><div>24</div><div>25</div>
+              </div>
+              <div class="lines">
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="str">"""鸿蒙 Python IDE 示例工程。"""</span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="cmt"># sample-v4</span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="kw">import</span> <span class="fn">sys</span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="kw">import</span> <span class="fn">platform</span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="kw">import</span> utils</div>
+                <div class="ln" style="height:24px"><span class="fold"></span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="kw">def</span> <span class="fn">greet</span>(name: str) -&gt; str:</div>
+                <div class="ln" style="height:24px"><span class="fold"></span>    <span class="kw">return</span> <span class="str">f"你好，{name}!"</span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="cmt"># TODO: 演示用待办 —— 会被 TODO 工具窗列出</span></div>
+                <div class="ln hl" style="height:24px"><span class="fold"></span><span class="kw">def</span> <span class="fn">main</span>() -&gt; <span class="kw">None</span>:</div>
+                <div class="ln" style="height:24px"><span class="fold"></span>    <span class="fn">print</span>(<span class="fn">greet</span>(<span class="str">"鸿蒙"</span>))</div>
+                <div class="ln" style="height:24px"><span class="fold"></span>    <span class="fn">print</span>(<span class="str">"Python :"</span>, sys.version.split()[<span class="num">0</span>])</div>
+                <div class="ln" style="height:24px"><span class="bp"></span>    <span class="fn">print</span>(<span class="str">"平台  :"</span>, sys.platform, platform.machine())</div>
+                <div class="ln" style="height:24px"><span class="fold"></span>    <span class="fn">print</span>(<span class="str">"演示计算:"</span>, <span class="fn">sum</span>(i * i <span class="kw">for</span> i <span class="kw">in</span> <span class="fn">range</span>(<span class="num">1</span>, <span class="num">11</span>)))</div>
+                <div class="ln" style="height:24px"><span class="fold"></span>    <span class="fn">print</span>(<span class="str">"斐波那契:"</span>, utils.fib(<span class="num">8</span>))</div>
+                <div class="ln" style="height:24px"><span class="fold"></span></div>
+                <div class="ln" style="height:24px"><span class="fold"></span><span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:</div>
+                <div class="ln" style="height:24px"><span class="fold"></span>    <span class="fn">main</span>()</div>
+              </div>
+            </div>
+            <div class="console">
+              <div class="console-h">
+                <span class="ctab on" style="height:28px"><iconify-icon icon="@fixed:lucide:play"></iconify-icon> 运行</span>
+                <span class="ctab" style="height:28px"><iconify-icon icon="@fixed:lucide:bug"></iconify-icon> 调试</span>
+                <span class="ctab" style="height:28px"><iconify-icon icon="@fixed:lucide:terminal"></iconify-icon> 终端</span>
+                <div class="grow"></div>
+                <span class="mini" style="color:var(--green)">● 运行中 · 0.12s</span>
+              </div>
+              <div class="console-b">
+                <div class="cmd">$ python main.py</div>
+                <div>你好，鸿蒙!</div>
+                <div>Python : 3.12.10</div>
+                <div>平台  : ohos aarch64</div>
+                <div>演示计算: 385</div>
+                <div>斐波那契: [0, 1, 1, 2, 3, 5, 8, 13]</div>
+                <div class="ok">进程已结束，退出代码 0 · 耗时 0.12s</div>
+              </div>
+            </div>
+          </div>
+          <div class="rp">
+            <div class="rp-h"><iconify-icon icon="@fixed:lucide:sparkles" style="color:var(--accent)"></iconify-icon><b>AI 助手</b><span class="badge">内嵌模型</span></div>
+            <div class="chat">
+              <div class="msg-u">给 <span class="mono" style="font-family:var(--mono);font-size:11.5px">fib</span> 加类型注解，并解释最后一行的迭代写法</div>
+              <div class="msg-a">已为 <span class="mono" style="font-family:var(--mono);font-size:11.5px">fib</span> 补全参数与返回类型，保持原有边界行为不变：
+                <div class="diff">
+                  <div class="dh"><iconify-icon icon="@fixed:lucide:file-code"></iconify-icon> utils.py</div>
+                  <div class="dl del">- def fib(n):</div>
+                  <div class="dl add">+ def fib(n: int) -&gt; list[int]:</div>
+                  <div class="dl ctx">      seq = [0, 1]</div>
+                  <div class="dl ctx">      while len(seq) &lt; n:</div>
+                  <div class="dl ctx">          seq.append(seq[-1] + seq[-2])</div>
+                  <div class="dl ctx">      return seq[:n]</div>
+                </div>
+                <div class="chat-actions"><button class="btn primary">应用到 utils.py</button><button class="btn">复制</button></div>
+              </div>
+            </div>
+            <div class="composer"><div class="box"><span>继续描述改动，或按 Ctrl+K…</span><iconify-icon icon="@fixed:lucide:send"></iconify-icon></div></div>
+          </div>
+          <div class="stripe stripe-r">
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:bell"></iconify-icon>通知</div>
+            <div class="sitem active" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:sparkles"></iconify-icon>AI</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:database"></iconify-icon>数据库</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:chart-line"></iconify-icon>绘图</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:layers"></iconify-icon>软件包</div>
+            <div class="sitem" style="height:44px;width:48px"><iconify-icon icon="@fixed:lucide:terminal"></iconify-icon>控制台</div>
+          </div>
+        </div>
+        <div class="statusbar">
+          <div class="sb-l">
+            <span class="sb-item"><iconify-icon icon="@fixed:lucide:folder"></iconify-icon> 示例工程</span>
+            <span class="sb-item"><iconify-icon icon="@fixed:lucide:chevron-right" style="font-size:11px"></iconify-icon></span>
+            <span class="sb-item"><span class="ficon f-py" style="width:13px;height:13px;font-size:7px">Py</span> <span class="name">main.py</span></span>
+            <span class="sb-msg">运行完成 · 6 行输出</span>
+          </div>
+          <div class="grow"></div>
+          <div class="sb-r">
+            <span class="sb-item">15:5</span>
+            <span class="sb-item">LF</span>
+            <span class="sb-item">UTF-8</span>
+            <span class="sb-item">4 个空格</span>
+            <span class="sb-item">类型: Python</span>
+            <span class="sb-item">内嵌 [3.12.10]</span>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <p class="stage-note">要点：平板态把「运行输出」提升为编辑器下方常驻面板，右侧 AI 助手与编辑器并排；运行结果与状态栏语义一致（退出代码 / 耗时 / 光标位置）。</p>
+  </section>
+
+  <section>
+    <div class="stage-cap"><h2>设计说明</h2><span>与现有实现对得上</span></div>
+    <ul class="lede" style="max-width:1000px;padding-left:18px">
+      <li><b>尺寸沿用</b>：顶栏 43、状态栏 32、竖条 59、标签栏 40 / 药丸 28、工具窗标题 42、树行 24 / 缩进 19、行高 22 / 字号 13 —— 均为 PyCharm 2026.3 实机测量值，已在应用里落地。</li>
+      <li><b>色彩角色</b>：品牌渐变仅用于 Logo 与「运行」主操作；选中用蓝底+描边（#233558 / #2E4D89）；成功/警告/错误只用于状态反馈。</li>
+      <li><b>层级</b>：面板岛屿化（圆角 10）+ 细分隔线（1px），避免大色块；编辑器保持纯色，让代码成为焦点。</li>
+      <li><b>差异化</b>：AI 助手在平板态与编辑器并排、在浮窗态收进右侧竖条；运行输出在平板态常驻，减少切换。</li>
+      <li><b>未改</b>：菜单 ☰ 行为、标签 hover、窗口标题栏（由 HarmonyOS 绘制）与既有快捷键均不变。</li>
+    </ul>
+  </section>
+</div>
+
+<script>
+  (function () {
+    var stages = Array.prototype.slice.call(document.querySelectorAll('[data-stage]'));
+    var boardBtns = Array.prototype.slice.call(document.querySelectorAll('[data-board]'));
+    var themeBtns = Array.prototype.slice.call(document.querySelectorAll('[data-theme-btn]'));
+    var annoBtn = document.getElementById('annoBtn');
+    var fitBtn = document.getElementById('fitBtn');
+
+    function setBoard(mode) {
+      boardBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.board === mode)); });
+      stages.forEach(function (s) {
+        var m = s.dataset.stage;
+        s.style.display = (mode === 'both' || mode === m) ? '' : 'none';
+      });
+      fitAll();
+    }
+    function fitAll() {
+      stages.forEach(function (s) {
+        if (s.style.display === 'none') return;
+        var stage = s.querySelector('.stage');
+        var holder = s.querySelector('.stage-holder');
+        var w = stage.offsetWidth;
+        var h = stage.offsetHeight;
+        var avail = holder.clientWidth;
+        var scale = Math.min(1, avail / w);
+        stage.style.transform = 'scale(' + scale + ')';
+        holder.style.height = (h * scale) + 'px';
+      });
+    }
+    boardBtns.forEach(function (b) { b.addEventListener('click', function () { setBoard(b.dataset.board); }); });
+
+    function setTheme(t) {
+      document.documentElement.dataset.theme = t;
+      themeBtns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.themeBtn === t)); });
+    }
+    themeBtns.forEach(function (b) { b.addEventListener('click', function () { setTheme(b.dataset.themeBtn); }); });
+
+    annoBtn.addEventListener('click', function () {
+      var on = document.body.classList.toggle('show-anno');
+      annoBtn.setAttribute('aria-pressed', String(on));
+      annoBtn.textContent = on ? '隐藏尺寸标注' : '显示尺寸标注';
+    });
+    fitBtn.addEventListener('click', fitAll);
+    window.addEventListener('resize', fitAll);
+    var parts = (location.hash || '').replace(/^#/, '').split('#');
+    parts.forEach(function (part) {
+      if (part === 'both' || part === 'tablet' || part === 'pc') { setBoard(part); }
+      if (part === 'light' || part === 'dark') { setTheme(part); }
+    });
+    fitAll();
+  })();
+</script>
+</body>
+</html>

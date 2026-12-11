@@ -1442,6 +1442,43 @@ ScopeViewPopupMenu 里可做的那几项（展开/折叠/跳到定义）。
 
 ### 0.82 ★ 跨文件重命名修复并完成往返验证（0.81 的债结清）
 
+### 0.99 ★ 墨刀 AI MCP 接入 + 界面方向稿 v2（设计驱动）
+
+**背景**：用户问「使用墨刀呢？MCP 接入」。核实墨刀确有官方 MCP（远程 Streamable HTTP），于是：接入 DSH → 用墨刀内置设计 Skill 生成界面方向稿。
+
+## 一、墨刀 MCP 接入（实测）
+
+| 项 | 实测 |
+|---|---|
+| 服务 | `modao-mcp` **v0.1.13**（`serverInfo` 返回） |
+| 地址 / 传输 | `https://modao.cc/a2-mcp/api`，Streamable HTTP |
+| 鉴权 | OAuth 或 **个人令牌**（`modao-token` 请求头，无 Bearer 前缀）；无令牌返回 401「MCP API Key 无效」 |
+| 工具 | 实际 **10 个**：`generate`、`read_modao_skill_resource`、`new_proto`、`import_to_proto`、`export_proto_to_html`、`export_proto_to_png`、`get_proto_details`、`process_proto_json`、`list_created_prototypes`、`get_account_status`（帮助页宣传 19 个，以 `tools/list` 为准） |
+| 内置 Skill | 16 个，含 `product-ui-architect`、`frontend-design`、`html-prototype`、`product-iteration-design`、`interaction-reliability` 等 |
+| 账号 | 连接成功（personal 空间，key 前缀 `modao_IJvPtbCFmY`，积分 100） |
+
+接入实现：
+- 新增 [idea-mcp-bridge/modao-http-bridge.mjs](../idea-mcp-bridge/modao-http-bridge.mjs)：把 DSH 的 stdio MCP 转发到墨刀远程 Streamable HTTP，自动注入 `modao-token`、维护 `Mcp-Session-Id`、解析 JSON/SSE 响应；无令牌时把 401 转成清晰的 JSON-RPC error。
+- `~/.dsh/profiles/desktop/cordis.patch.yml` 注册 `modao-mcp`（serverName `modao`，stdio 桥，`failOnStartupError: false`）；令牌从 `~/.dsh/modao-token.txt` 读取，**不进仓库、不进对话**。
+
+## 二、界面方向稿 v2
+
+按墨刀技能规范（`product-ui-architect` + `frontend-design` + `html-prototype`）生成：
+- 产物：[docs/design/harmony-pyide-v2.html](design/harmony-pyide-v2.html)（单文件，浏览器直接打开）；说明：[DESIGN_V2.md](DESIGN_V2.md)。
+- 画板：2in1 浮窗 1100×733（编辑态）、平板全屏 1400×920（运行 + AI 态）；支持深/浅主题、尺寸标注开关、适配窗口、hash 直达。
+- 设计：尺寸全部沿用 PyCharm 2026.3 实机测量值；品牌蓝紫渐变只用于 Logo 与「运行」主操作；AI 助手在平板态并排、运行输出常驻；浅色主题补全了选中/悬停/代码配色 token。
+- 验证：headless Edge 逐画板渲染截图检查（PC 深/浅、平板深/浅），修掉代码行内空格、树路径溢出、浅色选中/hover 硬编码色；预览图见 `docs/design/preview-*.png`。
+
+## 三、边界与后续
+
+- 墨刀 MCP `generate` 是「返回 Skill 规范、由客户端本地生成」，本地生成不消耗积分；`new_proto`/`import_to_proto` 才会在墨刀空间创建原型并走账号权益（当前 100 积分）。**尚未导入墨刀**，等方向确认。
+- 方向稿是视觉/结构稿，不是可运行应用；依赖 Tailwind/Iconify 固定 CDN，离线打开图标缺失。
+- 落地需拆成 ArkUI 变更：品牌色 token → AI 面板并排 → 运行输出常驻 → 浅色 token 补全。
+
+**教训（第 28 条）**：**MCP server「注册成功」≠ 当前会话可用** —— DSH 在启动时建立连接，缺令牌时 server 状态是 `disconnected`；补齐令牌后需重启 DSH 才会注入工具（也可用本地桥直连验证，本轮即如此）。
+
+**教训（第 29 条）**：**flex 容器里的行内代码段会吞掉空白** —— 代码行用 `display:flex` 排版会让 `import` 与 `sys` 之间的空格消失（渲染成 `importsys`）；改回 `display:block; white-space:pre` 才正确。
+
 ### 0.98 ★ UI 第二轮对齐：导航条 / 工具窗标题栏 / 状态栏 / 标签栏（真机验证）
 
 **背景**：0.97 之后继续逐项对照 PyCharm 2026.3：这轮**不再启动 PyCharm**（上一轮启动测量曾因 IDE 自动更新复位了语言设置），
