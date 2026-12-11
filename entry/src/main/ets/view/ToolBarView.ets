@@ -235,6 +235,35 @@ export struct ToolBarView {
     return '设置';
   }
 
+  /**
+   * 运行主操作：品牌蓝紫渐变的圆角方块。
+   * 墨刀方向稿 v2 的视觉改进（主操作 = 唯一品牌渐变），形状沿用此前确认的「填充圆角方块」，
+   * 尺寸不变（26vp），因此不影响顶栏布局；运行中按钮禁用并降到 45% 不透明度。
+   */
+  @Builder
+  runButton() {
+    Stack() {
+      IconRun({ iconSize: 16, color: '#FFFFFF', idleGreen: false, rerun: this.hasRun })
+    }
+    .width(TOOL_BTN_SIZE)
+    .height(TOOL_BTN_SIZE)
+    .accessibilityText('运行')
+    // 与 toolButton 相同的 id，保证 dumpLayout / 自动化仍能定位
+    .id(`tb-${BTN_RUN}`)
+    .linearGradient({
+      angle: 135,
+      colors: [['#3D6BFF', 0.0], ['#7C5CFF', 1.0]]
+    })
+    .padding({ top: 6, left: 5, bottom: 4, right: 5 })
+    .borderRadius(8)
+    .opacity(this.isEnabled(BTN_RUN) ? 1 : 0.45)
+    .onClick(() => {
+      if (this.isEnabled(BTN_RUN)) {
+        this.onToolbarAction('run.run');
+      }
+    })
+  }
+
   /** 通用工具按钮：图标 + 点击热区 + hover 高亮 */
   @Builder
   toolButton(key: string, action: string) {
@@ -437,7 +466,7 @@ export struct ToolBarView {
         }
         .zIndex(15)
 
-        this.toolButton(BTN_RUN, 'run.run')
+        this.runButton()
         this.toolButton(BTN_DEBUG, 'run.debug')
         this.toolButton(BTN_STOP, 'run.stop')
         // RunToolbarMainActionGroup 里的 MoreRunToolbarActions（⋮）
