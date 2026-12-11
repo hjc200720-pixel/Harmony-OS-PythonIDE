@@ -2859,6 +2859,11 @@ struct Index {
 
   /** 跑 Python 脚本并等输出文件真正写完（跨进程写文件：run 返回 ≠ 写入完成，必须轮询）*/
   private async runPyAndRead(scriptPath: string, args: string[], outPath: string): Promise<string> {
+    // 用户正在运行脚本时，后台分析脚本（结构/依赖/覆盖率等）不要抢运行时：
+    // 抢到会被原生层拒绝并往控制台打「已有脚本正在运行」，污染用户输出。
+    if (this.running) {
+      return '';
+    }
     try {
       const before: string = FileService.exists(outPath) ? FileService.readText(outPath) : '';
       const scriptLen: number = FileService.exists(scriptPath) ? FileService.readText(scriptPath).length : -1;
@@ -9603,16 +9608,28 @@ if (this.settings.showBottomToolWindow) {
   SideToolButton(kind: string, side: string) {
     Column() {
       // 主题实测：竖条图标 20x20（expui 提供 @20x20 变体）
-      IconAsset({
-        iconSize: 20,
-        file: this.sideIcon(kind)
-      })
+      // AI 入口强调（墨刀方向稿 v2「AI 一等公民」）：图标右上角品牌蓝点；
+      // 其余竖条图标保持 expui 原色，避免整条彩色化。
+      Stack({ alignContent: Alignment.TopEnd }) {
+        IconAsset({
+          iconSize: 20,
+          file: this.sideIcon(kind)
+        })
+        if (kind === 'aiChat') {
+          Circle({ width: 6, height: 6 })
+            .fill('#3D6BFF')
+            .margin({ top: -1, right: -2 })
+        }
+      }
+      .width(24)
+      .height(20)
       if (this.sideLabel(kind).length > 0) {
         Text(this.sideLabel(kind))
         // 小字号 = UI(12) − 1 = 11（主题 fontSizeOffset=-1）
         .fontSize(11)
         .fontFamily(PyFont.ui)
-        .fontColor(this.isSideSelected(kind) ? '#FFFFFF' : this.theme.textSecondary)
+        .fontColor(this.isSideSelected(kind) ? '#FFFFFF'
+          : (kind === 'aiChat' ? this.theme.accent : this.theme.textSecondary))
         .textAlign(TextAlign.Center)
         // 项高 40 − 图标 20 − 间距 → 标签只有一行空间（主题 size 37,40 推得）
         .maxLines(1)

@@ -44,7 +44,8 @@ export class PyTheme {
   /** 小岛之间的间隙（主题 Island.borderWidth = 6） */
   islandGap: number = 6;
   /** 弹层/对话框圆角（主题 arc = 12） */
-  popupArc: number = 12;
+  /** 菜单弹层圆角：PyCharm 2026.3 右键菜单实测 ≈6dp（像素拟合 radius 6） */
+  popupArc: number = 6;
   editorBg: string = '#191A1C';
   // 方案实测：TEXT foreground=bcbec4（编辑器正文），≠ UI 的 text-default
   editorFg: string = '#BCBEC4';
