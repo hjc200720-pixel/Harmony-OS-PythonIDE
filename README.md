@@ -174,6 +174,8 @@ HarmonyPyIDE/
    ├─ UI_ALIGNMENT.md                         界面按 PyCharm 2026.3 实机测量的对齐记录（测量值/改动/已知差异）
    ├─ ICON_MAP.md                             PyCharm 官方 expui 图标提取与「kind → 深/浅文件」映射表
    ├─ DESIGN_V2.md                            界面方向稿 v2（墨刀 MCP 设计技能生成）说明
+   ├─ RELEASE.md                              上架 AppGallery 清单（AGC/签名/账号服务/截图/审核）
+   ├─ PRIVACY.md                              隐私政策全文（上架需托管并填 URL）
    ├─ design/                                 界面方向稿：harmony-pyide-v2.html + 预览图
    ├─ DELIVERY.md                             交付总览：能力地图 / 验证方法 / 已知边界
    └─ ROADMAP.md                              未完成项与后续计划
@@ -259,5 +261,7 @@ hdc install -r entry\build\default\outputs\default\entry-default-signed.hap
 - [平板与鸿蒙 PC 适配](docs/DEVICE-ADAPTATION.md)
 - [界面与 PyCharm 对齐记录](docs/UI_ALIGNMENT.md)
 - [界面方向稿 v2（墨刀 MCP）](docs/DESIGN_V2.md)
+- [上架发布清单（AppGallery）](docs/RELEASE.md)
+- [隐私政策](docs/PRIVACY.md)
 - [路线图](docs/ROADMAP.md)
 - [第三方许可与来源](docs/LICENSES.md)

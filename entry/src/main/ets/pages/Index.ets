@@ -1,5 +1,6 @@
 import { common } from '@kit.AbilityKit';
-import { deviceInfo } from '@kit.BasicServicesKit';
+import { BusinessError, deviceInfo } from '@kit.BasicServicesKit';
+import { loginComponentManager } from '@kit.AccountKit';
 import { util } from '@kit.ArkTS';
 import { window } from '@kit.ArkUI';
 import { font } from '@kit.ArkUI';
@@ -19,7 +20,7 @@ import {
   isExcludedDirName
 } from '../model/Models';
 import { FileService } from '../service/FileService';
-import { AccountService, AccountProfile, AccountResult } from '../service/AccountService';
+import { AccountService, AccountProfile, AccountResult, explainAccountError } from '../service/AccountService';
 import { SettingsService } from '../service/SettingsService';
 import { PyRuntimeService } from '../service/PyRuntimeService';
 import { CodeEditor, CodeEditorController } from '../view/CodeEditor';
@@ -35,6 +36,7 @@ import { EndpointEntry, ENDPOINTS_PY_SCRIPT, parseEndpointRows } from '../servic
 import { DataTable, isDataFileName, parseDataTable } from '../service/DataPreviewService';
 import { WelcomeView } from '../view/WelcomeView';
 import { IconChevronRight, IconClose, IconFolder, IconPython, IconSettings, IconTerminal, IconAsset, IconMoreVertical } from '../view/IdeIcons';
+import { HuaweiLoginButton } from '../view/HuaweiLoginButton';
 
 const MAX_LOG_ENTRIES: number = 3000;
 
@@ -978,6 +980,8 @@ struct Index {
   @State accountProfile: AccountProfile = new AccountProfile();
   @State accountMessage: string = '';
   @State accountBusy: boolean = false;
+  /** 华为账号协议勾选（勾选后才渲染官方登录按钮） */
+  @State accountAgreed: boolean = true;
   @State dialogTitle: string = '';
   @State inputValue: string = '';
   @State dialogTarget: string = '';
@@ -11710,6 +11714,40 @@ if (this.settings.showBottomToolWindow) {
     .alignItems(HorizontalAlign.Start)
   }
 
+  /** 设备是否支持官方华为账号登录 UI 组件（模拟器/旧设备可能没有） */
+  private hwLoginAvailable(): boolean {
+    try {
+      return canIUse('SystemCapability.AuthenticationServices.HuaweiID.UIComponent');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /** 官方登录按钮回调：成功落盘，失败原样报错误码（不假装成功） */
+  private onHwLoginResult(err: BusinessError | undefined,
+    cred: loginComponentManager.HuaweiIDCredential | undefined): void {
+    if (err !== undefined && err !== null) {
+      const code: number = err.code === undefined ? -1 : err.code;
+      this.accountMessage = `登录失败：${explainAccountError(code)}（错误码 ${code}）`;
+      this.setStatus(`华为账号登录失败：${code}`);
+      return;
+    }
+    if (cred === undefined) {
+      this.accountMessage = '账号服务未返回凭证。';
+      return;
+    }
+    const prof: AccountProfile = new AccountProfile();
+    prof.unionID = cred.unionID.length > 0 ? cred.unionID : '';
+    prof.openID = cred.openID.length > 0 ? cred.openID : '';
+    prof.hasAuthCode = cred.authorizationCode.length > 0;
+    prof.hasIdToken = cred.idToken !== undefined && cred.idToken.length > 0;
+    prof.loginTime = Date.now();
+    AccountService.save(prof);
+    this.accountProfile = prof;
+    this.accountMessage = `登录成功（unionID ${prof.unionID.slice(0, 6)}…，idToken ${prof.hasIdToken ? '已获取' : '未获取'}）`;
+    this.setStatus('华为账号：已登录');
+  }
+
   /** 打开华为账号对话框 */
   private openAccount(): void {
     this.accountProfile = AccountService.load();
@@ -11772,20 +11810,71 @@ if (this.settings.showBottomToolWindow) {
           .margin({ bottom: 10 })
       }
 
-      Row() {
-        Text(this.accountProfile.unionID.length > 0 ? '重新登录' : '华为账号登录')
-          .fontSize(13)
-          .fontFamily(PyFont.ui)
-          .fontColor('#FFFFFF')
-          .padding({ left: 14, right: 14, top: 7, bottom: 7 })
-          .borderRadius(4)
-          .backgroundColor(this.theme.accent)
-          .onClick(() => {
-            if (!this.accountBusy) {
-              this.doAccountLogin();
+      if (this.accountProfile.unionID.length === 0) {
+        // 协议勾选：勾选后才渲染官方登录按钮（上架审核要求主动同意）
+        Row() {
+          Checkbox({ name: 'accountAgree', group: 'account' })
+            .select(this.accountAgreed)
+            .onChange((value: boolean) => {
+              this.accountAgreed = value;
+            })
+          Text('我已阅读并同意《隐私政策》')
+            .fontSize(11.5)
+            .fontFamily(PyFont.ui)
+            .fontColor(this.theme.textSecondary)
+            .margin({ left: 8 })
+        }
+        .width('100%')
+        .margin({ bottom: 10 })
+
+        if (this.hwLoginAvailable() && this.accountAgreed) {
+          // 官方 Account Kit 登录按钮（审核规范要求使用官方组件）
+          HuaweiLoginButton({
+            onResult: (err: BusinessError | undefined,
+              cred: loginComponentManager.HuaweiIDCredential | undefined) => {
+              this.onHwLoginResult(err, cred);
             }
           })
-        if (this.accountProfile.unionID.length > 0) {
+        } else if (!this.hwLoginAvailable()) {
+          Text('当前设备不支持华为账号登录 UI 组件；可用兼容方式尝试（仍由系统账号服务完成登录）。')
+            .fontSize(11.5)
+            .fontFamily(PyFont.ui)
+            .fontColor(this.theme.textDisabled)
+            .width('100%')
+            .margin({ bottom: 8 })
+          Text('华为账号登录（兼容方式）')
+            .fontSize(13)
+            .fontFamily(PyFont.ui)
+            .fontColor('#FFFFFF')
+            .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+            .borderRadius(4)
+            .backgroundColor(this.theme.accent)
+            .onClick(() => {
+              if (!this.accountBusy) {
+                this.doAccountLogin();
+              }
+            })
+        } else {
+          Text('请先勾选同意《隐私政策》，再使用华为账号登录')
+            .fontSize(11.5)
+            .fontFamily(PyFont.ui)
+            .fontColor(this.theme.textDisabled)
+            .width('100%')
+        }
+      } else {
+        Row() {
+          Text('重新登录')
+            .fontSize(13)
+            .fontFamily(PyFont.ui)
+            .fontColor('#FFFFFF')
+            .padding({ left: 14, right: 14, top: 7, bottom: 7 })
+            .borderRadius(4)
+            .backgroundColor(this.theme.accent)
+            .onClick(() => {
+              if (!this.accountBusy) {
+                this.doAccountLogin();
+              }
+            })
           Text('退出登录')
             .fontSize(13)
             .fontFamily(PyFont.ui)
@@ -11798,8 +11887,8 @@ if (this.settings.showBottomToolWindow) {
               this.doAccountLogout();
             })
         }
+        .width('100%')
       }
-      .width('100%')
 
       Text('说明：登录由系统「华为账号」服务完成，应用不接触密码。上线前需要在 AppGallery Connect 创建应用、开通「华为账号」服务并登记签名证书指纹，否则会返回 1001502002（应用未授权）。')
         .fontSize(11)

@@ -37,7 +37,7 @@ export class AccountResult {
 }
 
 /** 错误码 → 人话（取自 AuthenticationErrorCode 的官方注释） */
-function explain(code: number): string {
+export function explainAccountError(code: number): string {
   if (code === 1001502001) {
     return '设备上未登录华为账号：请先在系统「设置 → 华为账号」登录，或允许弹出登录页。';
   }
@@ -72,6 +72,14 @@ export class AccountService {
 
   static isLoggedIn(): boolean {
     return AccountService.load().unionID.length > 0;
+  }
+
+  static save(profile: AccountProfile): void {
+    try {
+      FileService.writeText(AccountService.storePath(), JSON.stringify(profile));
+    } catch (err) {
+      FileService.log('account.json 写入失败');
+    }
   }
 
   static logout(): void {
@@ -122,7 +130,7 @@ export class AccountService {
           .catch((err: BusinessError) => {
             result.ok = false;
             result.code = err.code;
-            result.message = explain(err.code);
+            result.message = explainAccountError(err.code);
             FileService.log(`account login fail code=${err.code}`);
             resolve(result);
           });
