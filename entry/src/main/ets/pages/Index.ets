@@ -11271,7 +11271,8 @@ if (this.settings.showBottomToolWindow) {
     }
     .width('100%')
     }
-    .width(240)
+    // PyCharm 2026.3 编辑器右键菜单实测宽 322.5dp（原 240 明显偏窄）
+    .width(322)
     .constraintSize({ maxHeight: 560 })
     .scrollBar(BarState.Auto)
     .backgroundColor(this.theme.popupBg)

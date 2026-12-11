@@ -49,8 +49,9 @@ const MENU_BAR_HEIGHT: number = 43;
 /** 单个菜单按钮的水平内边距 */
 const MENU_BTN_PADDING_H: number = 10;
 /** 下拉弹层最小宽度 */
-/** 下拉弹层宽度（PyCharm 的下拉框约 250~300vp） */
-const MENU_POPUP_WIDTH: number = 280;
+/** 下拉弹层宽度：PyCharm 2026.3 右键菜单实测 322.5dp（#26282C 背景、单项行高 26.5dp、字号 12）；
+ *  主菜单下拉与右键菜单同一 UI 规格，取 322。 */
+const MENU_POPUP_WIDTH: number = 322;
 const MENU_POPUP_MIN_WIDTH: number = 220;
 /** 下拉弹层最大高度 */
 /** 下拉弹层最大高度：要能装下最长的菜单（文件/视图约 24 项 ≈ 620vp），否则底部项被裁掉看不到 */
