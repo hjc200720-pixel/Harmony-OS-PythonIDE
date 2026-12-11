@@ -14,28 +14,26 @@
 | 支持设备 | 平板、PC/2in1（与 `module.json5` 的 deviceTypes 一致） |
 | 默认语言 | 简体中文 |
 
-## 2. 签名证书（release）—— ✅ 已完成
-
-发布材料在**本地** `_cache/release/`（不进仓库）：
+## 2. 签名证书（release）与 .app —— ✅ 已打通（无需 DevEco 图形界面）
 
 | 项 | 值 |
 |---|---|
 | 发布证书 | `harmony-pythonide-release`（SHA256withECDSA，失效 2029-12-11） |
 | 发布 Profile | `harmony-pythonide-release`（类型：发布；失效 2029-12-11） |
 | 证书指纹 | 创建 Profile 时**已自动关联**到应用 |
-| 签名产物 | `_cache/release/out/entry-release-signed.hap`（28.6 MB，`verify-app` 通过） |
-| 安装验证 | 卸载调试包后在 2in1 模拟器安装 release 包并正常启动 |
+| 上架包 | `build/outputs/release/HarmonyPyIDE-release-signed.app`（12.9 MB，`verify-app` 通过） |
 
-构建 release 包（自动注入签名材料 → 构建 → `hap-sign-tool` 签名 → 校验）：
+构建上架包（hvigor **官方签名**，一键）：
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File scripts\build-release.ps1
 ```
 
-> 说明：`build-profile.json5` 的 release 签名配置使用占位符（hvigor 需要 DevEco 加密后的密码，
-> 明文长度不足会报 `00303116`），真实密码由 `scripts/build-release.ps1` 构建时注入，签名由
-> `hap-sign-tool.jar` 完成。`_cache/release/password.txt` 请妥善保管（丢失只能重新申请证书）。
+原理：hvigor 支持本地签名源 `.sign/sign-config.json5`（优先级高于 `build-profile.json5`），
+其密码为 AES-GCM 密文、配套 `material/` 目录材料。`scripts/gen-sign-material.mjs` 会生成材料、
+加密 `_cache/release/password.txt` 中的密码并写 `.sign/`；随后 `hvigorw assembleApp` 直接产出官方签名 `.app`。
 
+> `_cache/release/password.txt` 请妥善保管（丢失只能重新申请证书）；`.sign/` 已在 `.gitignore` 中，勿提交。
 ## 3. 华为账号服务—— ✅ 已开通（指纹自动关联）
 
 1. 创建发布证书后，AGC 已自动把发布证书指纹关联到应用；

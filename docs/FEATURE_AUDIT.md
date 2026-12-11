@@ -1442,6 +1442,28 @@ ScopeViewPopupMenu 里可做的那几项（展开/折叠/跳到定义）。
 
 ### 0.82 ★ 跨文件重命名修复并完成往返验证（0.81 的债结清）
 
+### 1.07 ★ 官方签名 .app 突破：复刻 DevEco 加密密码，hvigor 直接签出上架包
+
+**背景**：AGC 上架要 `.app`；hvigor 的 `build-profile.json5` 只接受 DevEco **加密后**的密码（明文长度 <32 报 `00303116`），之前只能手工 `hap-sign-tool` 签名，AGC 解析卡「处理中」。
+
+## 逆向结果（hvigor-ohos-plugin）
+
+- `CommonConst.SIGN_CONFIG_JSON5 = ".sign/sign-config.json5"`，**优先级高于** `build-profile.json5` 的 signingConfigs；
+- `DecipherUtil.decryptPwd(materialDir, hexPwd, path)` 解密密码：
+  - `materialDir = dirname(storeFile)`，其下必须有 `material/fd/`（3 个子目录，各 1 个 16 字节文件）、`material/ac/`（1 个 salt 文件）、`material/ce/`（1 个文件）；
+  - `rootKey = pbkdf2(xor(fd1,fd2,fd3,component).toString(), salt, 10000, 16, 'sha256')`（component 为固定常量）；
+  - `workKey = GCM_decrypt(rootKey, material/ce 文件)`；明文密码 = `GCM_decrypt(workKey, hexPwd)`；
+  - 密文布局：`uint32be(ctLen+16) | iv(12) | ciphertext | tag(16)`。
+
+## 落地
+
+- 新增 `scripts/gen-sign-material.mjs`：生成随机签名材料 + 加密两个密码 + 写 `.sign/sign-config.json5`（含自检：解回来必须等于原密码）；
+- 重写 `scripts/build-release.ps1`：一键 生成材料 → `hvigorw assembleApp`（**hvigor 官方签名**）→ `verify-app` 校验；
+- `.sign/` 加入 `.gitignore`（含加密密码，本地材料）；
+- 产物：`build/outputs/release/HarmonyPyIDE-release-signed.app`（12.9 MB），`verify-app` 通过，证书链含发布证书指纹 `32:3D:0C:…:E1:6F`。
+
+**教训（第 39 条）**：**hvigor 的签名密码不是不可自动化** —— `sign-config.json5` 是官方支持的本地签名源（优先级更高），其密码只是 AES-GCM 密文 + `material/` 目录的材料；把材料、加密、自检写进脚本即可完全脱离 DevEco GUI 构建上架包。
+
 ### 1.06 ★ 上架发布链路打通：AGC 证书/Profile + release 签名包（自动操作 + 真机安装验证）
 
 **目标**：用户要求「上架发布、把华为账号功能做好」，并要求协助操作浏览器完成开发者中心流程。
