@@ -1116,6 +1116,9 @@ struct Index {
       ? this.settings.recentFiles.split(',') : [];
     this.themeName = this.settings.themeName;
     this.theme = themeByName(this.themeName === 'light' ? 'light' : 'darcula');
+    // 顶栏项目渐变底色跟随主题（之前在浅色主题下仍是深绿：projectTint 是固定值）
+    this.projectTint = this.theme.chromeTop;
+    this.projectTintMid = this.theme.chromeTopMid;
 
     this.openInitialProject();
     // 开机自检：把几个"点击路径难自动化"的功能各跑一遍并写日志，作为可查证的证据链
@@ -7116,6 +7119,9 @@ struct Index {
   private toggleTheme(): void {
     this.themeName = this.themeName === 'darcula' ? 'light' : 'darcula';
     this.theme = this.themeName === 'light' ? INTELLIJ_LIGHT : DARCULA;
+    // 顶栏项目渐变跟随主题（浅色用浅绿 chrome 底色）
+    this.projectTint = this.theme.chromeTop;
+    this.projectTintMid = this.theme.chromeTopMid;
     this.settings.themeName = this.themeName;
     SettingsService.save(this.settings);
     this.setStatus(this.themeName === 'light' ? '已切换到浅色主题' : '已切换到深色主题');
