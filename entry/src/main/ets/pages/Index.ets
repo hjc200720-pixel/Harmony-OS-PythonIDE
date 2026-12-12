@@ -657,6 +657,8 @@ struct Index {
   @StorageLink('rightStripWidth') rightStripW: number = 59;
   /** UI 对齐版本号：用于「老默认值 → PyCharm 实测值」的一次性迁移（竖条宽度/编辑器字号）*/
   @StorageLink('uiParityVersion') uiParityVersion: number = 0;
+  /** 墨刀方向稿 v2「平板全屏」布局是否已应用（AI 并排 + 运行输出常驻，每次启动应用一次） */
+  @State padLayoutApplied: boolean = false;
   /** 右侧工具窗面板宽度（可拖拽，持久化） */
   @StorageLink('rightPanelWidth') rightPanelW: number = 320;
   /** 当前打开的右侧工具窗 id（空 = 关闭）。PyCharm 右侧工具窗是内嵌面板 */
@@ -1163,6 +1165,35 @@ struct Index {
         FileService.remove(mp);
       }
     }
+  }
+
+  /**
+   * 墨刀方向稿 v2「平板全屏（1400×920）」布局落地：
+   *   ① AI 助手与编辑器并排常驻（右侧工具窗默认打开 AIAssistant）；
+   *   ② 运行输出常驻（底部工具窗默认显示、切到「运行」页签）。
+   * 只在宽屏（EXPANDED 且宽 ≥1100vp）自动应用一次；之后用户手动关掉不会被强制重开。
+   */
+  private applyPadLayoutIfNeeded(): void {
+    if (this.padLayoutApplied) {
+      return;
+    }
+    if (this.layoutSize !== LayoutSize.EXPANDED || this.windowWidth < 1100) {
+      return;
+    }
+    this.padLayoutApplied = true;
+    if (this.rightToolWindow.length === 0) {
+      this.twPanelId = 'AIAssistant';
+      this.rightToolWindow = 'AIAssistant';
+    }
+    if (this.rightPanelW < 300) {
+      this.rightPanelW = 320;
+    }
+    this.settings.showBottomToolWindow = true;
+    this.consoleTab = 'run';
+    this.settings = this.settings;
+    SettingsService.save(this.settings);
+    this.setStatus('平板布局：AI 助手并排 + 运行输出常驻（可在「视图」里关闭）');
+    FileService.log('pad layout applied (modao v2): AI pinned + run output pinned');
   }
 
   private openInitialProject(): void {
@@ -8873,6 +8904,8 @@ if (this.settings.showBottomToolWindow) {
         if (size !== this.layoutSize) {
           this.layoutSize = size;
         }
+        // 无条件调用：初始 layoutSize 可能就是 EXPANDED，挂在 size 变化分支里会错过首帧
+        this.applyPadLayoutIfNeeded();
       })
 
       if (this.dialog.length > 0) {
@@ -11579,12 +11612,32 @@ if (this.settings.showBottomToolWindow) {
       }
       .width('100%')
 
-      Text('接入云端模型后，这里会显示对话与代码生成；当前版本优先保证本地开发体验。')
-        .fontSize(11)
-        .fontFamily(PyFont.ui)
-        .fontColor(this.theme.textDisabled)
-        .width('100%')
-        .margin({ top: 12 })
+      // 方向稿 v2 底部的对话输入框（本版本为预留位：点击如实说明未接模型）
+      Row() {
+        Text('继续描述改动，或按 Ctrl+K…')
+          .fontSize(11.5)
+          .fontFamily(PyFont.ui)
+          .fontColor(this.theme.textDisabled)
+          .layoutWeight(1)
+        Text('⏎')
+          .fontSize(12)
+          .fontColor(this.theme.textDisabled)
+      }
+      .width('100%')
+      .height(32)
+      .padding({ left: 10, right: 10 })
+      .margin({ top: 10 })
+      .borderRadius(6)
+      .backgroundColor(this.theme.inputBg)
+      .border({ width: 1, color: this.theme.inputBorder })
+      .onClick(() => {
+        this.showInfo('AI 助手', [
+          '本版本未接入云端模型，这里是方向稿 v2 预留给对话的输入位。',
+          '接入后：对话 → 代码 diff → 「应用」写回文件（与方向稿一致）。'
+        ]);
+      })
+
+
     }
     .width('100%')
     .padding({ left: 12, right: 12, top: 12, bottom: 12 })
@@ -11616,7 +11669,7 @@ if (this.settings.showBottomToolWindow) {
       .alignItems(HorizontalAlign.Start)
     }
     .width('100%')
-    .padding({ top: 3, bottom: 3 })
+    .padding({ top: 2, bottom: 2 })
     .alignItems(VerticalAlign.Top)
   }
 
@@ -11649,7 +11702,14 @@ if (this.settings.showBottomToolWindow) {
       } else if (panelId === 'AIAssistant') {
         // AI 助手面板：本版本未接入云端模型，做成「本地能力 + 快捷入口」的有内容空态，
         // 而不是一句占位文字 —— 右侧工具窗打开时才有真实价值。
-        this.AIAssistantContent()
+        // 用 Scroll 包一层：平板并排时内容可能比可视高度略长，保证输入框等底部元素能滚到。
+        Scroll() {
+          this.AIAssistantContent()
+        }
+        .width('100%')
+        .height('100%')
+        .scrollBar(BarState.Auto)
+        .align(Alignment.TopStart)
       } else if (panelId === 'Bookmarks') {
         // 真实书签内容（PyCharm 的 Bookmarks 工具窗）：不再是占位空态
         Row() {
@@ -11733,7 +11793,8 @@ if (this.settings.showBottomToolWindow) {
       }
     }
     .width('100%')
-    .height(300)
+    // AI 助手面板占满右栏可视高度（并排常驻形态）；其余工具窗沿用 300 的对话框内容高度
+    .height(panelId === 'AIAssistant' ? '100%' : 300)
     .alignItems(HorizontalAlign.Start)
   }
 
