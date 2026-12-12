@@ -593,6 +593,8 @@ export struct MenuBarView {
   @Link popupX: number;
   /** 当前 hover 的菜单标题，用于 hover 高亮 */
   @State hoverMenu: string = '';
+  /** 工程部件的横向位置（顶栏坐标系），点工程部件时把「文件」菜单弹在它下面 */
+  @State projectX: number = 120;
   /** 当前 hover 的下拉项 id */
   @State hoverItem: string = '';
   onMenuAction: (action: string) => void = () => {};
@@ -881,8 +883,18 @@ export struct MenuBarView {
         .borderRadius(4)
         // 工程名过长时不把顶栏撑爆（PyCharm 的工程部件也会截断）
         .constraintSize({ maxWidth: 200 })
+        .onAreaChange((_o: Area, n: Area) => {
+          const px: number = Number(n.position.x);
+          if (px > 0 && px !== this.projectX) {
+            this.projectX = px;
+          }
+        })
+        // PyCharm：点工程部件弹出工程相关菜单（新建/打开/关闭项目/项目结构）。
+        // 本 IDE 复用「文件」菜单弹层，位置对齐工程部件，比原来的"直接打开选择器"更贴近 PyCharm。
         .onClick(() => {
-          this.pick('file.openProject');
+          this.openMenuTitle = this.openMenuTitle === '文件(F)' ? '' : '文件(F)';
+          this.popupX = this.projectX;
+          this.hoverItem = '';
         })
 
         // 版本控制部件：图标 = PyCharm 的 expui/general/vcs.svg（真图，从 jar 取出）

@@ -1252,6 +1252,9 @@ struct Index {
   private loadProject(path: string): void {
     this.projectRoot = path;
     this.projectName = FileService.baseName(path);
+    // 从欢迎屏（关闭项目后）重新打开工程时恢复工具窗（关闭项目时被收起过）
+    this.settings.showLeftToolWindow = true;
+    this.settings = this.settings;
     // 与 PyCharm 一致：只有工程里有 .git 时才显示「提交」工具窗
     this.hasVcs = FileService.exists(`${path}/.git`) || FileService.exists(`${path}/.hg`)
       || FileService.exists(`${path}/.svn`);
@@ -6180,6 +6183,13 @@ struct Index {
       this.activeTabId = '';
       this.editorSeedText = '';
       this.editorFilePath = '';
+      // 无项目时按 PyCharm 的欢迎屏行为收掉工具窗：否则欢迎页被左侧工程树 + 右侧 AI 面板
+      // 挤成一条窄缝，标题会逐字换行（真机踩过）。
+      this.settings.showLeftToolWindow = false;
+      this.settings.showBottomToolWindow = false;
+      this.settings = this.settings;
+      this.rightToolWindow = '';
+      SettingsService.save(this.settings);
       this.appendSystem('已关闭项目；可用主工具栏左侧的工程部件或「打开…」重新进入。');
       this.setStatus('已关闭项目');
       return;

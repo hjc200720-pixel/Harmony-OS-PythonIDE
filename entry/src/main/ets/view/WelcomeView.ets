@@ -190,6 +190,8 @@ export struct WelcomeView {
                 .fontWeight(FontWeight.Medium)
                 .fontColor(this.theme.textPrimary)
                 .width('100%')
+                .maxLines(1)
+                .textOverflow({ overflow: TextOverflow.Ellipsis })
 
               Text(this.sectionSubtitle())
                 .fontSize(13.5)
