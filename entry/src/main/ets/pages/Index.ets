@@ -977,6 +977,10 @@ struct Index {
 
   // ── 控制台 ─────────────────────────────────────────────────────────────
   @State logEntries: LogEntry[] = [];
+  /** 状态栏临时锁：运行结果等"重要一次性消息"在这段时间内不被保存/检查等后台消息覆盖 */
+  private statusLockUntil: number = 0;
+  /** 运行入口防抖时间戳（一次点击被系统重复派发时忽略后续） */
+  private lastRunInvoke: number = 0;
   @State consoleTab: string = 'run';
   /** ConsoleView.PopupMenu: PauseOutput —— 暂停时新输出进入缓冲区 */
   @State consolePaused: boolean = false;
@@ -5317,6 +5321,13 @@ struct Index {
     if (text.length === 0) {
       return;
     }
+    // 已知问题（1.04 记录、真机复核同样复现）：真机单击一次运行，原生层会收到多次 run 请求，
+    // 后几次被 napi_init.cpp 拒绝并输出「已有脚本正在运行，请先停止。」——这条噪声不该出现在
+    // 用户控制台里（真正的并发保护在原生层已生效），这里只写调试日志。
+    if (text.indexOf('已有脚本正在运行') >= 0) {
+      FileService.log('suppressed native duplicate-run notice');
+      return;
+    }
     this.logSeq++;
     const entry: LogEntry = new LogEntry(this.logSeq, stream, text, Date.now());
     // ConsoleView.PopupMenu: PauseOutput —— 暂停期间进缓冲，恢复时一次性补入
@@ -5348,6 +5359,12 @@ struct Index {
   }
 
   private setStatus(message: string): void {
+    // 运行结果需要停留一会儿：自动保存/检查等后台消息在锁定期内不覆盖
+    if (Date.now() < this.statusLockUntil
+      && (message.indexOf('已保存') >= 0 || message.indexOf('检查') >= 0
+        || message.indexOf('已刷新') >= 0)) {
+      return;
+    }
     this.statusMessage = message;
   }
 
@@ -5365,6 +5382,13 @@ struct Index {
   // ── 运行 / 调试 / pip ──────────────────────────────────────────────────
 
   private async runActiveFile(debug: boolean, args: string[] = []): Promise<void> {
+    // 防抖：真机上出现过"一次点击被系统派发多次" → 后续几次全被 running 守卫拒绝并往输出里
+    // 打「已有脚本正在运行」，污染用户输出。400ms 内的重复调用直接忽略。
+    const nowMs: number = Date.now();
+    if (nowMs - this.lastRunInvoke < 400) {
+      return;
+    }
+    this.lastRunInvoke = nowMs;
     if (this.running) {
       this.showToast('已有脚本正在运行');
       return;
@@ -5405,11 +5429,14 @@ struct Index {
     }
     if (result.code === 0) {
       this.appendEntry('success', `\n进程已结束，退出代码 0（耗时 ${result.durationMs} ms）\n`);
-      this.setStatus(`${tab.name} 运行完成`);
+      // 方向稿：运行结果与状态栏语义一致（退出代码 / 耗时）
+      this.statusLockUntil = Date.now() + 10000;
+      this.setStatus(`${tab.name} 运行完成（退出 0 · ${result.durationMs} ms）`);
     } else {
       this.appendEntry('stderr', `\n进程已结束，退出代码 ${result.code}\n`);
       this.problems++;
-      this.setStatus(`${tab.name} 运行失败（退出代码 ${result.code}）`);
+      this.statusLockUntil = Date.now() + 8000;
+      this.setStatus(`${tab.name} 运行失败（退出 ${result.code}）`);
     }
   }
 
