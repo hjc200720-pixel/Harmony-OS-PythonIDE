@@ -1442,6 +1442,25 @@ ScopeViewPopupMenu 里可做的那几项（展开/折叠/跳到定义）。
 
 ### 0.82 ★ 跨文件重命名修复并完成往返验证（0.81 的债结清）
 
+### 1.15 ★ 应用图标品牌化（蓝紫渐变 + Python 白卡，真机验证）
+
+**背景**：原图标是深底（#23252B）+ 蓝黄抽象块，与墨刀方向稿的品牌视觉（蓝紫渐变只用于 Logo 与主操作）不一致。
+
+**新设计**（1024×1024）：
+- **background**：135° 品牌渐变 `#3D6BFF → #5A63FF → #7C5CFF`；
+- **foreground**：居中白色圆角卡片（600×600，圆角 150）+ Python 双蛇徽标（黄 #FFAF0F / 蓝 #4682FA，取自随包 `icons/python.svg` 并放大 400×400）；
+- **app_icon / startIcon**：两者合成图（供 AGC 素材与启动窗口使用）。
+
+**生成方式（可复现）**：headless Edge 渲染三个 HTML → 截图出 PNG（渐变背景 / 透明前景 / 合成图），
+脚本与产物见 `_cache/appicon/`；替换 AppScope 与 entry 两套 media 资源（app_icon/background/foreground/startIcon）。
+
+**真机验证**（MatePad / HarmonyOS 7.0）：
+  安装后桌面/底栏的 Python IDE 图标变为「蓝紫渐变 + 白色圆角卡 + Python 双蛇」✓
+  截图：`_cache/ui_round/pad_icon_desktop.jpeg`（桌面，Dock 内可见新图标）
+
+**待办**：AGC 应用信息里的应用图标（素材管理-平板/PC）与已提交的 release `.app` 仍是旧图标，
+下次提交版本时需一起更新（重新构建 release 包 + 重新上传图标素材）。
+
 ### 1.14 ★ 运行结果语义对齐方向稿 + 输出噪声治理（真机验证）
 
 **背景**：方向稿 v2 要求「运行结果与状态栏语义一致（退出代码 / 耗时 / 光标）」。
