@@ -242,11 +242,20 @@ export struct ToolBarView {
    */
   @Builder
   runButton() {
-    Stack() {
-      IconRun({ iconSize: 16, color: '#FFFFFF', idleGreen: false, rerun: this.hasRun })
+    // 墨刀方向稿 v2：主操作是「运行 <当前文件>」渐变胶囊（文字 + 图标），
+    // 比纯图标方块更像"主操作"，也让用户一眼知道会运行谁。
+    Row() {
+      IconRun({ iconSize: 14, color: '#FFFFFF', idleGreen: false, rerun: this.hasRun })
+      Text(this.activeFileName.length > 0 ? `运行 ${this.activeFileName}` : '运行')
+        .fontSize(12)
+        .fontFamily(PyFont.ui)
+        .fontColor('#FFFFFF')
+        .maxLines(1)
+        .textOverflow(ELLIPSIS)
+        .margin({ left: 5 })
     }
-    .width(TOOL_BTN_SIZE)
     .height(TOOL_BTN_SIZE)
+    .padding({ left: 9, right: 11 })
     .accessibilityText('运行')
     // 与 toolButton 相同的 id，保证 dumpLayout / 自动化仍能定位
     .id(`tb-${BTN_RUN}`)
@@ -254,7 +263,6 @@ export struct ToolBarView {
       angle: 135,
       colors: [['#3D6BFF', 0.0], ['#7C5CFF', 1.0]]
     })
-    .padding({ top: 6, left: 5, bottom: 4, right: 5 })
     .borderRadius(8)
     .opacity(this.isEnabled(BTN_RUN) ? 1 : 0.45)
     .onClick(() => {
@@ -292,7 +300,17 @@ export struct ToolBarView {
       } else if (key === BTN_SEARCH) {
         IconSearch({ iconSize: 16, color: this.iconColorOf(key) })
       } else if (key === BTN_ACCOUNT) {
-        IconAsset({ iconSize: 16, file: 'icons/tbAccount20.svg' })
+        // 墨刀方向稿 v2：顶栏右端是圆形账号头像入口（点击打开华为账号对话框）
+        Stack() {
+          IconAsset({ iconSize: 13, file: 'icons/accountAvatar.svg' })
+        }
+        .width(21)
+        .height(21)
+        .borderRadius(11)
+        .linearGradient({
+          angle: 135,
+          colors: [['#FF9F45', 0.0], ['#F26B4E', 1.0]]
+        })
       } else {
         IconSettings({ iconSize: 16, color: this.iconColorOf(key) })
       }
