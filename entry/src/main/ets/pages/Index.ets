@@ -659,6 +659,14 @@ struct Index {
   @StorageLink('uiParityVersion') uiParityVersion: number = 0;
   /** 墨刀方向稿 v2「平板全屏」布局是否已应用（AI 并排 + 运行输出常驻，每次启动应用一次） */
   @State padLayoutApplied: boolean = false;
+
+  // ── AI 助手（本地代码动作 + diff 应用）──────────────────────────────
+  /** 当前预览的 diff 标题（空 = 没有待应用的改动） */
+  @State aiDiffTitle: string = '';
+  /** diff 展示行（" - 旧行" / " + 新行" / "  上下文"） */
+  @State aiDiffRows: string[] = [];
+  /** 应用 diff 后的文件全文 */
+  @State aiDiffNewText: string = '';
   /** 右侧工具窗面板宽度（可拖拽，持久化） */
   @StorageLink('rightPanelWidth') rightPanelW: number = 320;
   /** 当前打开的右侧工具窗 id（空 = 关闭）。PyCharm 右侧工具窗是内嵌面板 */
@@ -11546,7 +11554,168 @@ if (this.settings.showBottomToolWindow) {
   }
 
 /** 占位工具窗界面：标题 + 工具条（PyCharm 的按钮名）+ 空态 + 说明 */
-  /** AI 助手面板内容：本地能力说明 + 快捷入口（未接入云端模型，但不再是一句占位） */
+  // ── AI 助手：本地代码动作（不依赖云端模型，全部在本机完成）────────────
+
+  /** 执行一个本地代码动作，生成 diff 预览（不直接改文件） */
+  private runAiAction(kind: string): void {
+    const tab: EditorTab | undefined = this.activeTab();
+    if (tab === undefined) {
+      this.setStatus('AI 助手：请先打开一个文件');
+      return;
+    }
+    const oldText: string = tab.text;
+    const lines: string[] = oldText.split('\n');
+    let title: string = '';
+    let result: string = oldText;
+    if (kind === 'docstring') {
+      const at: number = this.findEnclosingDef(lines);
+      if (at < 0) {
+        this.setStatus('AI 助手：光标不在函数内');
+        return;
+      }
+      const defLine: string = lines[at];
+      const nm: number = defLine.indexOf('def ');
+      let name: string = 'function';
+      if (nm >= 0) {
+        const rest: string = defLine.substring(nm + 4).trim();
+        const end: number = rest.indexOf('(');
+        name = end > 0 ? rest.substring(0, end) : rest;
+      }
+      const next: string = at + 1 < lines.length ? lines[at + 1].trim() : '';
+      if (next.indexOf('"""') === 0 || next.indexOf("'''") === 0) {
+        this.setStatus('AI 助手：该函数已有 docstring');
+        return;
+      }
+      const indent: string = this.leadingSpaces(defLine) + '    ';
+      lines.splice(at + 1, 0, `${indent}"""${name}：待补充说明。"""`);
+      result = lines.join('\n');
+      title = `为 ${name} 生成 docstring`;
+    } else if (kind === 'todo') {
+      const kept: string[] = [];
+      let removed: number = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const t: string = lines[i].trim();
+        const isComment: boolean = t.indexOf('#') === 0;
+        const hasTodo: boolean = t.indexOf('TODO') >= 0 || t.indexOf('FIXME') >= 0;
+        if (isComment && hasTodo) {
+          removed++;
+        } else {
+          kept.push(lines[i]);
+        }
+      }
+      if (removed === 0) {
+        this.setStatus('AI 助手：没有 TODO/FIXME 注释行');
+        return;
+      }
+      result = kept.join('\n');
+      title = `清理 ${removed} 行 TODO/FIXME 注释`;
+    } else {
+      const cleaned: string[] = [];
+      let changed: number = 0;
+      for (let i = 0; i < lines.length; i++) {
+        const line: string = lines[i];
+        const r: string = line.replace(/\s+$/, '');
+        if (r !== line) {
+          changed++;
+        }
+        cleaned.push(r);
+      }
+      if (changed === 0) {
+        this.setStatus('AI 助手：没有行尾空白');
+        return;
+      }
+      result = cleaned.join('\n');
+      title = `去除 ${changed} 行的行尾空白`;
+    }
+    this.aiDiffTitle = title;
+    this.aiDiffRows = this.buildDiffRows(oldText, result);
+    this.aiDiffNewText = result;
+    this.setStatus(`AI 助手：${title}（预览，未应用）`);
+  }
+
+  /** 光标所在 def 行下标（找不到时退化为文件里第一个 def；再没有返回 -1） */
+  private findEnclosingDef(lines: string[]): number {
+    let start: number = this.cursorLine - 1;
+    if (start >= lines.length) {
+      start = lines.length - 1;
+    }
+    for (let i = start; i >= 0; i--) {
+      const t: string = lines[i].trim();
+      if (t.indexOf('def ') === 0 || t.indexOf('async def ') === 0) {
+        return i;
+      }
+    }
+    for (let i = 0; i < lines.length; i++) {
+      const t: string = lines[i].trim();
+      if (t.indexOf('def ') === 0 || t.indexOf('async def ') === 0) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /** 行首空格 */
+  private leadingSpaces(line: string): string {
+    let n: number = 0;
+    while (n < line.length && line.charAt(n) === ' ') {
+      n++;
+    }
+    return line.substring(0, n);
+  }
+
+  /** 极简逐行 diff：裁掉公共前缀/后缀，中段显示为 -/+（够看清本地动作改了什么） */
+  private buildDiffRows(oldText: string, newText: string): string[] {
+    const a: string[] = oldText.split('\n');
+    const b: string[] = newText.split('\n');
+    let p: number = 0;
+    while (p < a.length && p < b.length && a[p] === b[p]) {
+      p++;
+    }
+    let s: number = 0;
+    while (s < a.length - p && s < b.length - p
+      && a[a.length - 1 - s] === b[b.length - 1 - s]) {
+      s++;
+    }
+    const rows: string[] = [];
+    const delCount: number = a.length - s - p;
+    const addCount: number = b.length - s - p;
+    for (let i = 0; i < delCount && rows.length < 12; i++) {
+      rows.push(`- ${a[p + i]}`);
+    }
+    for (let i = 0; i < addCount && rows.length < 24; i++) {
+      rows.push(`+ ${b[p + i]}`);
+    }
+    return rows;
+  }
+
+  /** 应用 AI 建议到当前文件（标脏 + 自动保存） */
+  private applyAiDiff(): void {
+    const tab: EditorTab | undefined = this.activeTab();
+    if (tab === undefined || this.aiDiffNewText.length === 0) {
+      return;
+    }
+    const applied: string = this.aiDiffNewText;
+    tab.updateText(applied);
+    tab.dirty = true;
+    this.tabs = this.tabs.slice();
+    this.editorSeedText = applied;
+    this.refreshStructure(applied);
+    this.scheduleAutoSave();
+    this.aiDiffTitle = '';
+    this.aiDiffRows = [];
+    this.aiDiffNewText = '';
+    this.setStatus('AI 助手：修改已应用（未保存前可撤销）');
+  }
+
+  /** 放弃本次建议 */
+  private discardAiDiff(): void {
+    this.aiDiffTitle = '';
+    this.aiDiffRows = [];
+    this.aiDiffNewText = '';
+    this.setStatus('AI 助手：已放弃本次建议');
+  }
+
+  /** AI 助手面板内容：本地代码动作 + diff 预览/应用（未接云端模型） */
   @Builder
   AIAssistantContent() {
     Column() {
@@ -11581,18 +11750,77 @@ if (this.settings.showBottomToolWindow) {
       .width('100%')
       .margin({ bottom: 12 })
 
-      Text('以下能力全部在本机运行，不联网、不上传代码：')
+      Text('在本机对当前文件做确定性的改动（不联网、不上传代码）：')
         .fontSize(12)
         .fontFamily(PyFont.ui)
         .fontColor(this.theme.textSecondary)
         .width('100%')
-        .margin({ bottom: 8 })
+        .margin({ bottom: 6 })
 
-      this.aiCapability('代码补全与语法提示', '编辑器内实时高亮、括号匹配、缩进')
-      this.aiCapability('结构视图与引用', '类 / 函数 / 引用关系（Structure 与导航）')
-      this.aiCapability('覆盖率与端点扫描', '右侧工具窗：Coverage / Endpoints')
-      this.aiCapability('数据视图', 'CSV / TSV / JSON 表格预览（SciView）')
-      this.aiCapability('终端与控制台', 'REPL、pip 安装、运行输出')
+      this.aiActionChip('为光标函数生成 docstring', 'docstring')
+      this.aiActionChip('清理 TODO / FIXME 注释', 'todo')
+      this.aiActionChip('去除行尾空白', 'trail')
+
+      if (this.aiDiffRows.length > 0) {
+        // ── diff 预览卡片（方向稿的「Apply」闭环：先看改动，再写回文件）──
+        Row() {
+          Text(this.aiDiffTitle)
+            .fontSize(11.5)
+            .fontFamily(PyFont.ui)
+            .fontColor(this.theme.textPrimary)
+            .layoutWeight(1)
+            .maxLines(2)
+          Text('应用')
+            .fontSize(11.5)
+            .fontColor('#FFFFFF')
+            .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+            .borderRadius(4)
+            .backgroundColor('#3574F0')
+            .margin({ left: 6 })
+            .onClick(() => {
+              this.applyAiDiff();
+            })
+          Text('放弃')
+            .fontSize(11.5)
+            .fontColor(this.theme.textPrimary)
+            .padding({ left: 9, right: 9, top: 4, bottom: 4 })
+            .borderRadius(4)
+            .backgroundColor(this.theme.buttonBg)
+            .margin({ left: 6 })
+            .onClick(() => {
+              this.discardAiDiff();
+            })
+        }
+        .width('100%')
+        .margin({ top: 10, bottom: 6 })
+        .alignItems(VerticalAlign.Center)
+
+        Column() {
+          ForEach(this.aiDiffRows, (row: string, index: number) => {
+            Text(row.length > 0 ? row : ' ')
+              .fontSize(11)
+              .fontFamily(PyFont.mono)
+              .fontColor(row.indexOf('- ') === 0 ? this.theme.error
+                : (row.indexOf('+ ') === 0 ? this.theme.success : this.theme.textSecondary))
+              .width('100%')
+              .maxLines(2)
+              .textOverflow({ overflow: TextOverflow.Ellipsis })
+          }, (row: string, index: number) => `${index}_${row.length}_${row.slice(0, 12)}`)
+        }
+        .width('100%')
+        .padding(8)
+        .borderRadius(6)
+        .backgroundColor(this.theme.consoleBg)
+        .border({ width: 1, color: this.theme.border })
+        .alignItems(HorizontalAlign.Start)
+      } else {
+        Text('选一个动作 → 预览 diff →「应用」写回当前文件。')
+          .fontSize(11)
+          .fontFamily(PyFont.ui)
+          .fontColor(this.theme.textDisabled)
+          .width('100%')
+          .margin({ top: 8 })
+      }
 
       Divider().color(this.theme.separator).strokeWidth(1).margin({ top: 10, bottom: 10 })
 
@@ -11642,6 +11870,32 @@ if (this.settings.showBottomToolWindow) {
     .width('100%')
     .padding({ left: 12, right: 12, top: 12, bottom: 12 })
     .alignItems(HorizontalAlign.Start)
+  }
+
+  /** AI 面板的本地代码动作行（整行按钮） */
+  @Builder
+  aiActionChip(label: string, kind: string) {
+    Row() {
+      Text('◆')
+        .fontSize(10)
+        .fontColor(this.theme.accent)
+        .margin({ right: 6 })
+      Text(label)
+        .fontSize(12)
+        .fontFamily(PyFont.ui)
+        .fontColor(this.theme.textPrimary)
+        .layoutWeight(1)
+        .maxLines(1)
+    }
+    .width('100%')
+    .height(30)
+    .padding({ left: 8, right: 8 })
+    .margin({ top: 4 })
+    .borderRadius(5)
+    .backgroundColor(this.theme.buttonBg)
+    .onClick(() => {
+      this.runAiAction(kind);
+    })
   }
 
   /** AI 面板的一条本地能力（标题 + 说明） */
@@ -11915,8 +12169,10 @@ if (this.settings.showBottomToolWindow) {
     cred: loginComponentManager.HuaweiIDCredential | undefined): void {
     if (err !== undefined && err !== null) {
       const code: number = err.code === undefined ? -1 : err.code;
+      // 官方组件的 onResult 在组件初始化/用户取消时也会以错误回调：
+      // 这里只把信息留在账号对话框内，不写状态栏 —— 之前启动时状态栏会出现
+      // 「华为账号登录失败: 1001502003」，把"未登录"误报成错误。
       this.accountMessage = `登录失败：${explainAccountError(code)}（错误码 ${code}）`;
-      this.setStatus(`华为账号登录失败：${code}`);
       return;
     }
     if (cred === undefined) {
