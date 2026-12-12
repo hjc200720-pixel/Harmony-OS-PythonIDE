@@ -172,19 +172,38 @@ export struct WelcomeView {
       // ── 右侧内容 ──
       Scroll() {
         Column() {
-          Text(this.sectionTitle())
-            .fontSize(30)
-            .fontFamily(PyFont.ui)
-            .fontWeight(FontWeight.Medium)
-            .fontColor(this.theme.textPrimary)
-            .width('100%')
+          // 品牌头：蓝紫渐变方块 + Python 图标（与顶栏运行按钮同一品牌色），
+          // 让欢迎页有明确的产品识别，而不是一行纯文字标题。
+          Row() {
+            Stack() {
+              IconPython({ iconSize: 26, color: '#FFFFFF', colorAlt: this.theme.pythonYellow })
+            }
+            .width(48)
+            .height(48)
+            .borderRadius(13)
+            .linearGradient({ angle: 135, colors: [['#3D6BFF', 0.0], ['#7C5CFF', 1.0]] })
 
-          Text(this.sectionSubtitle())
-            .fontSize(14)
-            .fontFamily(PyFont.ui)
-            .fontColor(this.theme.textSecondary)
-            .width('100%')
-            .margin({ top: 8 })
+            Column() {
+              Text(this.sectionTitle())
+                .fontSize(28)
+                .fontFamily(PyFont.ui)
+                .fontWeight(FontWeight.Medium)
+                .fontColor(this.theme.textPrimary)
+                .width('100%')
+
+              Text(this.sectionSubtitle())
+                .fontSize(13.5)
+                .fontFamily(PyFont.ui)
+                .fontColor(this.theme.textSecondary)
+                .width('100%')
+                .margin({ top: 6 })
+            }
+            .layoutWeight(1)
+            .alignItems(HorizontalAlign.Start)
+            .margin({ left: 14 })
+          }
+          .width('100%')
+          .alignItems(VerticalAlign.Center)
 
           if (this.isLoading) {
             Row() {

@@ -151,7 +151,7 @@ function toolWindows(): ToolWindowInfo[] {
     new ToolWindowInfo('Learn', '学习', 'left', true),
     // 右侧
     new ToolWindowInfo('Notifications', '通知', 'right', true),
-    new ToolWindowInfo('AIAssistant', 'AI 聊天', 'right', false),
+    new ToolWindowInfo('AIAssistant', 'AI 助手', 'right', false),
     new ToolWindowInfo('Database', '数据库', 'right', false),
     new ToolWindowInfo('Gradle', 'Gradle', 'right', false),
     new ToolWindowInfo('Maven', 'Maven', 'right', false),
@@ -231,7 +231,7 @@ function toolWindowPanels(): ToolWindowPanel[] {
       ['绘图', '变量'],
       '没有可显示的科学数据', 'PyCharm 的 SciView 展示 matplotlib 图与运行期变量。'),
     // AI Assistant（AI 聊天）：空态文案取自 PyCharm 的 welcome.screen.placeholder.aiAssistant
-    new ToolWindowPanel('AIAssistant', 'AI 聊天',
+    new ToolWindowPanel('AIAssistant', 'AI 助手',
       ['使用 AI 生成提交摘要', '新建聊天'],
       '今天我能为您提供什么帮助?',
       'PyCharm 的 AI Assistant 在工具窗里提供对话与代码生成；本 IDE 未集成云端模型，界面与入口按 PyCharm 对齐，能力待接入。'),
@@ -9427,11 +9427,12 @@ if (this.settings.showBottomToolWindow) {
       return;
     }
     if (kind === 'aiChat') {
-      this.showInfo('AI 聊天', [
-        '本版本未集成云端 AI 助手。',
-        '编辑器内的代码补全、结构视图与调试都是本地能力，不依赖网络。',
-        '后续版本可以在这里接入模型服务。'
-      ]);
+      // AI 助手：打开右侧工具窗（内容 = AIAssistantContent：本地能力清单 + 快捷入口），
+      // 不再是"未集成"占位对话框 —— 面板打开后左竖条 AI 项会保持选中态。
+      const opening: boolean = this.rightToolWindow !== 'AIAssistant';
+      this.twPanelId = 'AIAssistant';
+      this.rightToolWindow = opening ? 'AIAssistant' : '';
+      this.setStatus(opening ? 'AI 助手：已打开' : 'AI 助手：已关闭');
       return;
     }
     if (kind === 'atomcode') {
@@ -9593,7 +9594,7 @@ if (this.settings.showBottomToolWindow) {
       return '绘图';
     }
     if (kind === 'aiChat') {
-      return 'AI\n聊天';
+      return 'AI\n助手';
     }
     if (kind === 'atomcode') {
       return 'AtomCode';
@@ -11512,6 +11513,127 @@ if (this.settings.showBottomToolWindow) {
   }
 
 /** 占位工具窗界面：标题 + 工具条（PyCharm 的按钮名）+ 空态 + 说明 */
+  /** AI 助手面板内容：本地能力说明 + 快捷入口（未接入云端模型，但不再是一句占位） */
+  @Builder
+  AIAssistantContent() {
+    Column() {
+      // 品牌头（与欢迎页、运行按钮同一蓝紫渐变）
+      Row() {
+        Stack() {
+          Text('AI')
+            .fontSize(15)
+            .fontWeight(FontWeight.Bold)
+            .fontColor('#FFFFFF')
+        }
+        .width(40)
+        .height(40)
+        .borderRadius(11)
+        .linearGradient({ angle: 135, colors: [['#3D6BFF', 0.0], ['#7C5CFF', 1.0]] })
+
+        Column() {
+          Text('AI 助手')
+            .fontSize(14)
+            .fontWeight(FontWeight.Medium)
+            .fontColor(this.theme.textPrimary)
+          Text('本地能力 · 未接入云端模型')
+            .fontSize(11)
+            .fontFamily(PyFont.ui)
+            .fontColor(this.theme.textSecondary)
+            .margin({ top: 3 })
+        }
+        .layoutWeight(1)
+        .alignItems(HorizontalAlign.Start)
+        .margin({ left: 10 })
+      }
+      .width('100%')
+      .margin({ bottom: 12 })
+
+      Text('以下能力全部在本机运行，不联网、不上传代码：')
+        .fontSize(12)
+        .fontFamily(PyFont.ui)
+        .fontColor(this.theme.textSecondary)
+        .width('100%')
+        .margin({ bottom: 8 })
+
+      this.aiCapability('代码补全与语法提示', '编辑器内实时高亮、括号匹配、缩进')
+      this.aiCapability('结构视图与引用', '类 / 函数 / 引用关系（Structure 与导航）')
+      this.aiCapability('覆盖率与端点扫描', '右侧工具窗：Coverage / Endpoints')
+      this.aiCapability('数据视图', 'CSV / TSV / JSON 表格预览（SciView）')
+      this.aiCapability('终端与控制台', 'REPL、pip 安装、运行输出')
+
+      Divider().color(this.theme.separator).strokeWidth(1).margin({ top: 10, bottom: 10 })
+
+      Row() {
+        this.aiAction('打开设置', () => {
+          this.dialogTitle = '设置';
+          this.dialog = 'settings';
+        })
+        this.aiAction('快速上手', () => {
+          this.dialogTitle = '快速上手';
+          this.dialog = 'docs';
+        })
+        this.aiAction('快捷键', () => {
+          this.dialogTitle = '快速上手';
+          this.dialog = 'docs';
+        })
+      }
+      .width('100%')
+
+      Text('接入云端模型后，这里会显示对话与代码生成；当前版本优先保证本地开发体验。')
+        .fontSize(11)
+        .fontFamily(PyFont.ui)
+        .fontColor(this.theme.textDisabled)
+        .width('100%')
+        .margin({ top: 12 })
+    }
+    .width('100%')
+    .padding({ left: 12, right: 12, top: 12, bottom: 12 })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  /** AI 面板的一条本地能力（标题 + 说明） */
+  @Builder
+  aiCapability(title: string, desc: string) {
+    Row() {
+      Text('·')
+        .fontSize(12)
+        .fontColor(this.theme.accent)
+        .width(12)
+      Column() {
+        Text(title)
+          .fontSize(12)
+          .fontFamily(PyFont.ui)
+          .fontColor(this.theme.textPrimary)
+          .width('100%')
+        Text(desc)
+          .fontSize(11)
+          .fontFamily(PyFont.ui)
+          .fontColor(this.theme.textSecondary)
+          .width('100%')
+          .margin({ top: 1 })
+      }
+      .layoutWeight(1)
+      .alignItems(HorizontalAlign.Start)
+    }
+    .width('100%')
+    .padding({ top: 3, bottom: 3 })
+    .alignItems(VerticalAlign.Top)
+  }
+
+  /** AI 面板快捷入口按钮 */
+  @Builder
+  aiAction(label: string, action: () => void) {
+    Text(label)
+      .fontSize(11.5)
+      .fontFamily(PyFont.ui)
+      .fontColor(this.theme.textPrimary)
+      .padding({ left: 9, right: 9, top: 5, bottom: 5 })
+      .margin({ right: 6 })
+      .borderRadius(4)
+      .backgroundColor(this.theme.buttonBg)
+      .onClick(action)
+  }
+
   @Builder
   ToolWindowPanelContent(panelId: string) {
     Column() {
@@ -11524,6 +11646,10 @@ if (this.settings.showBottomToolWindow) {
       } else if (panelId === 'SciView') {
         // 真实数据视图（PyCharm 的 SciView）：工程内 CSV/TSV/JSON 的表格预览
         this.SciViewContent()
+      } else if (panelId === 'AIAssistant') {
+        // AI 助手面板：本版本未接入云端模型，做成「本地能力 + 快捷入口」的有内容空态，
+        // 而不是一句占位文字 —— 右侧工具窗打开时才有真实价值。
+        this.AIAssistantContent()
       } else if (panelId === 'Bookmarks') {
         // 真实书签内容（PyCharm 的 Bookmarks 工具窗）：不再是占位空态
         Row() {
